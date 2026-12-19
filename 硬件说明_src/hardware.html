@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>黑客松硬件说明</title>
+<style>
+@page { size: A4; margin: 14mm 14mm 14mm 14mm; }
+* { box-sizing: border-box; }
+body { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif; color: #1e293b; font-size: 10.5pt; line-height: 1.6; margin: 0; }
+h1 { font-size: 19pt; margin: 0 0 2mm; color: #0f172a; }
+.sub { color: #475569; margin: 0 0 5mm; font-size: 10.5pt; }
+h2 { font-size: 13pt; margin: 6mm 0 2.5mm; color: #1d4ed8; border-left: 4px solid #2563eb; padding-left: 8px; }
+table { width: 100%; border-collapse: collapse; font-size: 10pt; }
+th { background: #eff6ff; color: #1e3a8a; text-align: left; padding: 5px 7px; border-bottom: 1.5px solid #93c5fd; }
+td { padding: 6px 7px; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+td.name { font-weight: 600; white-space: nowrap; color: #0f172a; }
+td.qty { white-space: nowrap; text-align: center; }
+td.pic { text-align: center; vertical-align: middle; }
+td.pic img { width: 26mm; border-radius: 4px; border: 1px solid #e2e8f0; }
+td.name { white-space: normal; }
+tr { page-break-inside: avoid; }
+.tag { display: inline-block; font-size: 8.5pt; padding: 0 6px; border-radius: 9px; margin-left: 4px; vertical-align: 1px; }
+.main { background: #dbeafe; color: #1e40af; }
+.aux { background: #f1f5f9; color: #475569; }
+.note { background: #fff7ed; border: 1px solid #fed7aa; border-radius: 6px; padding: 7px 10px; margin: 3mm 0; color: #7c2d12; }
+.box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 7px 10px; }
+ul { margin: 1mm 0; padding-left: 5.5mm; }
+li { margin: 0.8mm 0; }
+.diagram { text-align: center; margin: 2mm 0 1mm; }
+.small { color: #64748b; font-size: 9pt; }
+b.warn { color: #c2410c; }
+</style>
+</head>
+<body>
+
+<h1>黑客松硬件说明：每样东西是干嘛的</h1>
+<p class="sub">项目一句话：用毫米波雷达<b>隔着一面薄墙</b>"看见"另一边的人——人在哪、在走还是站着、坐着、躺着、摔倒了。雷达数据接到笔记本上，把几个雷达的结果合起来，再交给 AI 回答问题。</p>
+
+<h2>整体怎么连</h2>
+<div class="diagram">
+<svg width="640" height="150" viewBox="0 0 640 150" xmlns="http://www.w3.org/2000/svg" font-family="Microsoft YaHei, sans-serif" font-size="12">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L8 5L1 9" fill="none" stroke="#64748b" stroke-width="1.6"/></marker></defs>
+  <rect x="5" y="15" width="120" height="44" rx="6" fill="#dbeafe" stroke="#3b82f6"/>
+  <text x="65" y="34" text-anchor="middle" font-weight="bold" fill="#1e3a8a">LD2450 雷达</text>
+  <text x="65" y="50" text-anchor="middle" fill="#1e40af" font-size="11">× 4（+1 备用）</text>
+  <line x1="127" y1="37" x2="163" y2="37" stroke="#64748b" stroke-width="1.5" marker-end="url(#a)"/>
+  <rect x="166" y="15" width="120" height="44" rx="6" fill="#f1f5f9" stroke="#94a3b8"/>
+  <text x="226" y="34" text-anchor="middle" font-weight="bold" fill="#334155">CH340 串口板</text>
+  <text x="226" y="50" text-anchor="middle" fill="#475569" font-size="11">信号转 USB</text>
+
+  <rect x="5" y="92" width="120" height="44" rx="6" fill="#dcfce7" stroke="#22c55e"/>
+  <text x="65" y="111" text-anchor="middle" font-weight="bold" fill="#14532d">LD6004 雷达</text>
+  <text x="65" y="127" text-anchor="middle" fill="#166534" font-size="11">× 1–2</text>
+  <line x1="127" y1="114" x2="163" y2="114" stroke="#64748b" stroke-width="1.5" marker-end="url(#a)"/>
+  <rect x="166" y="92" width="120" height="44" rx="6" fill="#f1f5f9" stroke="#94a3b8"/>
+  <text x="226" y="111" text-anchor="middle" font-weight="bold" fill="#334155">CH340 + AMS1117</text>
+  <text x="226" y="127" text-anchor="middle" fill="#475569" font-size="11">传信号 + 3.3V 供电</text>
+
+  <path d="M288 37 L345 37 L345 64 L384 64" fill="none" stroke="#64748b" stroke-width="1.5" marker-end="url(#a)"/>
+  <path d="M288 114 L345 114 L345 88 L384 88" fill="none" stroke="#64748b" stroke-width="1.5" marker-end="url(#a)"/>
+  <text x="300" y="30" fill="#64748b" font-size="10.5">USB 延长线</text>
+  <text x="300" y="130" fill="#64748b" font-size="10.5">USB 延长线</text>
+
+  <rect x="387" y="52" width="120" height="48" rx="6" fill="#fef3c7" stroke="#f59e0b"/>
+  <text x="447" y="72" text-anchor="middle" font-weight="bold" fill="#78350f">USB 集线器</text>
+  <text x="447" y="89" text-anchor="middle" fill="#92400e" font-size="11">7 口，带电源</text>
+  <line x1="509" y1="76" x2="533" y2="76" stroke="#64748b" stroke-width="1.5" marker-end="url(#a)"/>
+  <rect x="536" y="52" width="100" height="48" rx="6" fill="#ede9fe" stroke="#8b5cf6"/>
+  <text x="586" y="72" text-anchor="middle" font-weight="bold" fill="#4c1d95">笔记本</text>
+  <text x="586" y="89" text-anchor="middle" fill="#5b21b6" font-size="11">融合 + AI</text>
+</svg>
+</div>
+<p class="small" style="text-align:center;margin-top:0">每个雷达配一块 CH340，全部插到集线器上，用一根线接笔记本。不走 WiFi，现场网络不好也不怕。</p>
+
+<h2>每样东西是干嘛的</h2>
+<table>
+<tr><th style="width:17%">长什么样</th><th style="width:19%">东西</th><th style="width:7%">数量</th><th>用来干嘛</th></tr>
+<tr>
+  <td class="pic"><img src="img/ld2450.png"></td>
+  <td class="name">LD2450 雷达<span class="tag main">主力</span><br><span class="small">（测试套件B）</span></td>
+  <td class="qty">5</td>
+  <td>24 GHz 毫米波雷达。<b>追踪正在移动的人</b>，每个最多同时跟 3 个人，给出人在平面上的坐标。能看 6 m 远、左右各 60°。<br>
+  用 4 个从不同角度看同一块区域，结果合在一起更准，还能去掉反射造成的"假人"。剩 1 个备用。<br>
+  <span class="small">套件里有：雷达板、2.4G 天线（蓝牙配置用，平时可以不接）、连接线、CH340 板。<b class="warn">缺点：人静止不动时会跟丢。</b></span></td>
+</tr>
+<tr>
+  <td class="pic"><img src="img/ld6004.png"></td>
+  <td class="name">LD6004 雷达<span class="tag main">补短板</span><br><span class="small">（测试套件B）</span></td>
+  <td class="qty">2</td>
+  <td>60 GHz 3D 雷达。<b>能看到静止不动的人，还能测出高度</b>，所以能判断这个人是站着、坐着、躺着还是摔倒了。正好补上 LD2450 的短板。<br>
+  <span class="small">套件里有：雷达板、1.27 mm 转杜邦线、CH340 板。<b class="warn">用 3.3V 供电，而且电流大，必须配 AMS1117。</b></span></td>
+</tr>
+<tr>
+  <td class="pic"><img src="img/ch340.png"></td>
+  <td class="name">CH340 串口板<span class="tag aux">套件自带</span></td>
+  <td class="qty">7</td>
+  <td>雷达输出的是串口信号，电脑不能直接读。CH340 把它<b>转成 USB</b>，插上电脑就能收数据。也能用海凌科官方的上位机软件调雷达参数。<br>
+  <span class="small">板上如果有 3.3V / 5V 跳线帽，要调到 <b>3.3V</b>。</span></td>
+</tr>
+<tr>
+  <td class="pic"><img src="img/ams1117.png"></td>
+  <td class="name">AMS1117-3.3 降压模块</td>
+  <td class="qty">4</td>
+  <td>把 USB 的 5V 降成 3.3V，<b>专门给 LD6004 供电</b>。CH340 板上的 3.3V 电流不够，带不动 LD6004。2 个用、2 个备用。</td>
+</tr>
+<tr>
+  <td class="pic"><img src="img/dupont.png"></td>
+  <td class="name">杜邦线（母对母 20 cm）</td>
+  <td class="qty">2 排</td>
+  <td>LD6004、AMS1117、CH340 三样东西之间的连线。</td>
+</tr>
+<tr>
+  <td class="pic"><img src="img/usb_ext.png"></td>
+  <td class="name">USB 延长线 1.5 m</td>
+  <td class="qty">5</td>
+  <td>把雷达<b>分散摆开</b>。雷达要从不同角度看同一块区域，不能全挤在集线器旁边。</td>
+</tr>
+<tr>
+  <td class="pic"><img src="img/hub.png"></td>
+  <td class="name">USB 集线器（7 口，带电源）</td>
+  <td class="qty">1</td>
+  <td>让 7 个雷达同时插到一台笔记本上。<b>必须是带电源的款</b>：几个雷达加起来要 1–2 A 电流，笔记本一个 USB 口给不了这么多，电不够雷达会反复重启。</td>
+</tr>
+<tr>
+  <td class="pic"><span class="small">（已有）</span></td>
+  <td class="name">ESP32-S3<span class="tag aux">已有</span></td>
+  <td class="qty">4</td>
+  <td>这次先不用。以后想做成无线版（雷达不用拖线），再用它把数据通过 WiFi 发给电脑。</td>
+</tr>
+</table>
+
+<h2>接线</h2>
+<div class="box">
+<ul>
+  <li><b>LD2450</b>：套件里的线直接插 CH340。5V 接 5V、GND 接 GND，<b>TX 接 RX、RX 接 TX</b>（收发要交叉接）。</li>
+  <li><b>LD6004</b>：CH340 的 5V 接 AMS1117 的输入，AMS1117 输出的 3.3V 接雷达电源。三样东西的 GND 连在一起。TX 和 RX 同样交叉接。</li>
+  <li>笔记本先装好 CH340 驱动（WCH 官网的 CH341SER）。</li>
+</ul>
+</div>
+
+<h2>演示怎么做</h2>
+<ul>
+  <li>找一面<b>薄墙</b>：木门、石膏板隔墙、玻璃、布帘都可以。<b class="warn">砖墙和混凝土墙穿不过去，金属完全挡住。</b></li>
+  <li>雷达放在墙这一边，正对着墙，别贴在墙上，高度 1–1.5 m 左右。人在墙另一边走、坐、躺、"摔倒"，我们录视频。</li>
+  <li>先不隔墙测一遍，再隔着墙测一遍，对比坐标准不准。</li>
+  <li>几个雷达<b>不要正对着彼此</b>，会互相干扰。</li>
+  <li>雷达工作时<b>不能动</b>（它把不动的东西当背景，自己一动，满屏都是假人）。挪了位置就要重新标定，也就是告诉程序它现在在哪、朝哪个方向。</li>
+</ul>
+
+</body>
+</html>

@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv*/
+# 大文件：模型可重新下载，原始帧/叠加视频体积太大
+models/*.onnx
+captures/*/frames/
+captures/*/overlay.mp4
+captures/*.pkl
+# 厂商资料（版权归原厂）
+docs/hlk_official/*.pdf
+docs/HLK-LD6004_manual.pdf

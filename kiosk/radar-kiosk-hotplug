@@ -1,0 +1,8 @@
+#!/bin/sh
+# 由 udev 在显示器插拔（drm change 事件）时调用：连接状态真的变了才重启展示屏，
+# 这样开机时没接屏、后来再插上，也能自动全屏显示，并按新屏幕分辨率重新算放大倍数。
+new=$(cat /sys/class/drm/card*-*/status 2>/dev/null | tr '\n' ' ')
+old=$(cat /run/radar-kiosk-outputs 2>/dev/null)
+[ "$new" = "$old" ] && exit 0
+echo "$new" > /run/radar-kiosk-outputs
+systemctl --no-block restart radar-kiosk.service

@@ -1,0 +1,27 @@
+[Unit]
+Description=雷达网页展示屏（cage + Chromium 全屏，占用 tty1）
+After=systemd-user-sessions.service radar-node.service dbus.socket systemd-logind.service getty@tty1.service
+Wants=radar-node.service dbus.socket systemd-logind.service
+Conflicts=getty@tty1.service
+ConditionPathExists=/dev/tty1
+
+[Service]
+Type=simple
+User=pi
+PAMName=radar-kiosk
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+TTYVTDisallocate=yes
+StandardInput=tty-fail
+StandardOutput=journal
+StandardError=journal
+UtmpIdentifier=tty1
+UtmpMode=user
+# -d 不画窗口边框；-s 允许 Ctrl+Alt+F2 切到命令行
+ExecStart=/usr/bin/cage -d -s -- /home/pi/radar/kiosk.sh
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
