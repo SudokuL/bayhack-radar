@@ -26,6 +26,10 @@ cat > "$DIR/radar_node.py" <<'PYEOF'
   http://<树莓派地址>:8000/api/zones   场地分区（走廊 / 柜台 / 茶歇区…，可存多个场景）；POST {"active": 场景名} 切换，
                                        POST {"scenes": {...}} 整体替换。文件默认 radar_node.py 同目录 zones.json，
                                        可用 infer_zones.py 从轨迹自动生成后再手改名字
+  http://<树莓派地址>:8000/media/<文件> radar_node.py 同目录 media/ 下的静态文件（支持 Range，Safari 播视频要用）；
+                                       网页侧栏的"场地推断动画"就是 media/zone_anim.mp4（make_zone_anim.py 生成）
+                                       "家属手机 App 演示"是 media/app_tour.mp4（平时循环）和 app_alarm.mp4（报警时切换），
+                                       安卓模拟器录屏，见 family_care/README.md
 
 用法:
   python3 radar_node.py                       # 自动找 /dev/ttyUSB*
@@ -45,6 +49,7 @@ import socket
 import statistics
 import threading
 import time
+import urllib.parse
 import urllib.request
 from collections import deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -91,6 +96,7 @@ class State:
         self.vert = None          # Vert（竖装 LD2450，测高度），可选
         self.fall = None          # FallDetector（跌倒报警），有竖装雷达时启用
         self.zones_path = None    # 场地分区 zones.json
+        self.media_dir = None     # /media/ 静态文件目录
 
     def push(self, targets):
         if self.max_range > 0:
@@ -306,7 +312,7 @@ class FallDetector:
       - "立着"和"变低"必须在差不多的距离（< 0.6 m），编号被别的目标占用时不会接上。
     """
 
-    def __init__(self, node: str, low: float = 0.45, hold: float = 2.0, upright: float = 0.85,
+    def __init__(self, node: str, low: float = 0.45, hold: float = 3.0, upright: float = 0.85,
                  drop_window: float = 2.5, gap: float = 1.0, win: float = 1.0, max_r: float = 3.0, webhooks=()):
         self.node, self.low, self.hold, self.upright, self.max_r = node, low, hold, upright, max_r
         self.last_raw: dict = {}
@@ -662,6 +668,58 @@ select.pill{cursor:pointer;font:inherit;font-size:12.5px;color:var(--t1);appeara
  background:#0e141bcc url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%238b98a5' fill='none' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 10px center}
 #pzone .zi{width:12px;height:10px;border-radius:3px;border:1.5px solid #3fb950;background:#3fb95033;flex:none}
 #pzone.off{color:var(--t3)}#pzone.off .zi{border-color:var(--t3);background:none}
+/* 场地推断动画：侧栏小卡片自动循环，点击全屏弹层 */
+#animcard{display:none;flex:none;cursor:zoom-in;transition:border-color .2s,box-shadow .2s}
+#animcard:hover{border-color:#22d3ee66;box-shadow:0 10px 30px #0006,0 0 0 1px #22d3ee33,0 0 24px #22d3ee22}
+#aw{position:relative;margin:6px 12px 12px;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#05090f;border:1px solid #16324a}
+#aw video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+#aw .scan{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,transparent 0,#22d3ee14 50%,transparent 100%);
+ height:40%;animation:awscan 3.2s linear infinite;mix-blend-mode:screen}
+@keyframes awscan{from{transform:translateY(-100%)}to{transform:translateY(250%)}}
+#amodal{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:#02060bdd;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#amodal.on{display:flex;animation:amin .25s ease-out}
+@keyframes amin{from{opacity:0}to{opacity:1}}
+#amodal .box{position:relative;width:min(92vw,calc(88vh*16/9));aspect-ratio:16/9;border-radius:14px;overflow:hidden;border:1px solid #22d3ee55;
+ box-shadow:0 30px 80px #000c,0 0 40px #22d3ee22}
+#amodal video{width:100%;height:100%;display:block;background:#000}
+#aclose{position:absolute;top:10px;right:10px;width:36px;height:36px;border-radius:50%;border:1px solid #ffffff33;background:#0b1118cc;color:#e6edf3;font-size:16px;cursor:pointer}
+#aclose:hover{border-color:#22d3ee;color:#22d3ee}
+html.kiosk #animcard,html.kiosk #amodal{display:none!important}
+/* 手机 App 演示：平时循环播 App 导览视频，雷达报警时切到报警流程视频（都是模拟器里录好的，不接真实数据） */
+#phonecard{display:none;flex:none;align-items:center;padding-bottom:14px;--ph:540px}
+#phonecard h3{align-self:stretch;white-space:nowrap}
+main.ph3{grid-template-columns:minmax(0,1fr) minmax(330px,400px) auto}
+.phone{position:relative;height:var(--ph);width:calc((var(--ph) - 20px)*.45 + 20px);margin:14px 24px 0;padding:10px;border-radius:calc(var(--ph)*.07);cursor:pointer;isolation:isolate;
+ background:linear-gradient(150deg,#465061 0%,#161a21 35%,#0b0e13 100%);box-shadow:inset 0 0 0 1.5px #5a6577,inset 0 0 0 4px #0b0e13,0 26px 60px #000b,0 0 0 1px #000;transition:box-shadow .35s}
+.phone::before,.phone::after{content:"";position:absolute;width:3px;border-radius:3px;background:linear-gradient(90deg,#596476,#2a313c)}
+.phone::before{right:-3px;top:22%;height:9%}
+.phone::after{left:-3px;top:16%;height:14%}
+.phone .scr{position:relative;width:100%;height:100%;border-radius:calc(var(--ph)*.055);overflow:hidden;background:#f4f4f4}
+.phone video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;transition:opacity .4s}
+.phone .glare{position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,#ffffff14 0%,#ffffff00 32%)}
+.phone.alarm{box-shadow:inset 0 0 0 1.5px #ff6a60,inset 0 0 0 4px #0b0e13,0 26px 60px #000b;animation:pshake .55s ease-in-out 2}
+/* 报警红光：屏幕四周向内的红光 + 手机外圈红色光晕，一起呼吸闪 */
+.phone .redge,.phone .halo{position:absolute;pointer-events:none;opacity:0}
+.phone .redge{inset:0;z-index:3;border-radius:inherit;box-shadow:inset 0 0 0 3px #ff3b30,inset 0 0 30px 9px rgba(255,59,48,.85),inset 0 0 80px 18px rgba(255,59,48,.22)}
+.phone .halo{inset:-10px;z-index:-1;border-radius:calc(var(--ph)*.085);box-shadow:0 0 0 2px #ff3b30,0 0 44px 16px rgba(255,59,48,.75),0 0 110px 34px rgba(255,59,48,.32)}
+.phone.alarm .redge,.phone.alarm .halo{animation:aglow .5s ease-in-out infinite alternate}
+#phonecard.alarm{border-color:#ff3b3099;animation:pcard 1s ease-in-out infinite alternate}
+@keyframes pcard{from{box-shadow:0 10px 30px #0006,0 0 0 1px #ff3b3022}to{box-shadow:0 10px 30px #0006,0 0 0 1px #ff3b30aa,0 0 38px #ff3b3055}}
+#phonecard.alarm #pnote{color:#fff;background:#ff3b30;border-radius:999px;padding:1px 9px;font-weight:700;animation:aglow .5s ease-in-out infinite alternate}
+@keyframes pshake{0%,100%{transform:translateX(0)}20%{transform:translateX(-5px) rotate(-1deg)}40%{transform:translateX(5px) rotate(1deg)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
+#phonecard.alarm h3>span:first-child{color:#ff6a60}
+#pcap{align-self:stretch;margin:14px 18px 0;min-height:54px;text-align:center}
+#pcap b{display:block;font-size:14px;color:var(--t1);letter-spacing:.4px}
+#pcap small{display:block;margin-top:3px;font-size:12.5px;color:var(--t2);line-height:1.45}
+#pcap.fade b,#pcap.fade small{animation:pfade .45s ease-out}
+@keyframes pfade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+#pdots{display:flex;justify-content:center;gap:6px;margin-top:10px}
+#pdots i{width:6px;height:6px;border-radius:3px;background:#2a3646;transition:all .3s}
+#pdots i.on{width:18px;background:#22d3ee}
+#phonecard.alarm #pdots i.on{background:#ff3b30}
+#pphone .pi{width:8px;height:13px;border-radius:2.5px;border:1.5px solid #22d3ee;flex:none}
+#pphone.off{color:var(--t3)}#pphone.off .pi{border-color:var(--t3)}
+html.kiosk main.ph3{grid-template-columns:minmax(0,1fr) minmax(250px,min(380px,30vw)) auto}
 </style></head><body>
 <div id="alarm"></div>
 <div id="sndhint">点一下页面任意处，开启跌倒报警声音</div>
@@ -679,6 +737,7 @@ select.pill{cursor:pointer;font:inherit;font-size:12.5px;color:var(--t1);appeara
  <button class="pill" id="ptest" style="display:none">测试报警</button>
  <button class="pill" id="pzone" style="display:none" title="在俯视图上显示 / 隐藏走廊、柜台等场地分区"></button>
  <select class="pill" id="pscene" style="display:none" title="切换场景（换了地方要换一套分区）"></select>
+ <button class="pill" id="pphone" style="display:none" title="显示 / 隐藏手机 App 演示"></button>
 </header>
 <main>
  <section class="card" id="radar">
@@ -688,16 +747,25 @@ select.pill{cursor:pointer;font:inherit;font-size:12.5px;color:var(--t1);appeara
  <div class="side">
   <section class="card" id="cam"><h3><span>摄像头 · YOLO</span><span class="legend"><span><i class="sw c" style="border-color:#ffffffaa"></i>YOLO 人框</span><span><i class="sw a"></i>雷达目标</span></span></h3>
    <div id="vw"><img id="vid" alt=""><canvas id="ov"></canvas></div></section>
+  <section class="card" id="animcard" title="点击放大"><h3><span>场地推断 · 40 分钟轨迹回放</span><span class="note">点击放大 ⤢</span></h3>
+   <div id="aw"><video id="animv" muted loop playsinline preload="metadata"></video><div class="scan"></div></div></section>
   <section class="card" id="hcard"><h3><span id="htitle">高度 · 最近 15 秒</span><span class="note" id="zref">相对雷达</span></h3>
    <div class="cv" id="hcv"><canvas id="hc"></canvas></div></section>
   <section class="card" id="tcard"><h3><span>目标列表</span><span class="note" id="tcount"></span></h3>
    <table><thead><tr><th>目标</th><th>距离</th><th>方位</th><th id="th4">姿态 / 高度</th></tr></thead><tbody id="tlist"></tbody></table></section>
  </div>
+ <section class="card" id="phonecard"><h3><span id="ptitle">家属手机 · App 演示</span><span class="note" id="pnote">点手机看报警流程</span></h3>
+  <div class="phone" id="phone" title="点一下预览报警流程"><div class="scr">
+   <video id="pv1" muted loop playsinline preload="auto" poster="media/app_tour.jpg"></video>
+   <video id="pv2" muted playsinline preload="auto" style="opacity:0"></video><div class="glare"></div><div class="redge"></div></div><div class="halo"></div></div>
+  <div id="pcap"><b></b><small></small><div id="pdots"></div></div></section>
 </main>
 <div id="tip"></div>
+<div id="amodal"><div class="box"><video id="animbig" muted loop playsinline controls></video>
+ <button id="aclose" title="关闭（Esc）">✕</button></div></div>
 <script>
 // 摄像头标定（820x616 画面）：u = CX + K·x/y，人框高 h = A/y；雷达 x 正方向 = 画面左侧
-const CAL={CX:347,K:-324,A:683,W:820,H:616},CAMFOV=51;
+const CAL={CX:344,K:-295,A:648,W:820,H:616},CAMFOV=51;   // 2026-12-19 装盒后用 captures/calib2/step1 重新拟合（旧值 347/-324/683）
 const R=6,FOV=60,TRAIL=3500,HWIN=15000,LIVE=700,FADE=500;
 const CA="#338ced",CB="#e76624",T1="#e6edf3",T2="#8b98a5",T3="#566270",SURF="#0b1118";
 const $=id=>document.getElementById(id);
@@ -894,7 +962,7 @@ $('aack').onclick=()=>{if(!curAlarm)return;ackedId=curAlarm.id;post('api/alarm/a
 $('ptest').onclick=()=>post('api/alarm/test',{by:"网页"});
 function hms(t){const x=new Date(t*1000);return x.toTimeString().slice(0,8)}
 function showAlarm(A,tnow){$('psnd').style.display=A?"":"none";document.body.classList.toggle("hasalarm",!!A);$('ptest').style.display=A?"":"none";
- const a=A&&A.active&&A.active.id!==ackedId?A.active:null;document.body.classList.toggle("alarming",!!a);siren(!!a);curAlarm=a||null;
+ const a=A&&A.active&&A.active.id!==ackedId?A.active:null;document.body.classList.toggle("alarming",!!a);siren(!!a);curAlarm=a||null;phoneAlarm(!!a);
  if(a){$('atitle').textContent=a.type==="test"?"测试报警（模拟跌倒）":"检测到跌倒";
   const p=[`${hms(a.t)} 触发`,`已 ${Math.max(0,Math.round(tnow-a.t))} 秒`];if(a.r!=null)p.push(`距雷达约 ${a.r.toFixed(1)} m`);if(a.h!=null)p.push(`重心 ${a.h.toFixed(2)} m`);
   if(a.recovered)p.push("人已起身");$('asub').textContent=p.join(" · ");document.title=(Math.floor(Date.now()/600)%2?"⚠ 跌倒报警 · ":"⚠ ")+TITLE}
@@ -934,6 +1002,61 @@ function drawZones(g,a0,a1,Rp){const S=zShow&&zScene();if(!S||!S.zones)return;co
   ctx.fillStyle="#0a0f16b0";ctx.beginPath();ctx.roundRect(lp[0]-w/2,lp[1]-10*d,w,20*d,5*d);ctx.fill();
   ctx.fillStyle=z.kind==="empty"||z.kind==="static"?T2:col;ctx.fillText(t,lp[0],lp[1]+0.5*d)}
  ctx.textAlign="left";ctx.textBaseline="alphabetic";ctx.restore()}
+// ===== 场地推断动画（media/zone_anim.mp4，展示屏上不加载）=====
+if(!KIOSK){const v=$('animv'),big=$('animbig'),md=$('amodal'),SRC='media/zone_anim.mp4';
+ v.addEventListener('loadeddata',()=>{$('animcard').style.display="flex";v.play().catch(()=>{})});
+ v.src=SRC;   // 文件不存在就加载失败，卡片保持隐藏
+ const open=()=>{if(!big.src)big.src=SRC;md.classList.add("on");v.pause();big.currentTime=0;big.play().catch(()=>{})};
+ const close=()=>{md.classList.remove("on");big.pause();v.play().catch(()=>{})};
+ $('animcard').onclick=open;$('aclose').onclick=e=>{e.stopPropagation();close()};
+ md.addEventListener('click',e=>{if(e.target===md)close()});
+ addEventListener('keydown',e=>{if(e.key==="Escape"&&md.classList.contains("on"))close()})}
+// ===== 家属手机 App 演示（media/app_tour.mp4 / app_alarm.mp4，模拟器录屏）=====
+// 平时循环播导览；雷达报警（或点一下手机）就切到报警流程，至少播完一遍；报警还在就重播，解除后回到导览。
+// 展示屏默认不加载，?phone=1 强制显示、?phone=0 强制隐藏。
+const PCUE={tour:[[0,"首页","看护天数、房间、最近提醒，一屏看全"],[5,"区域","没装终端的房间也说得清清楚楚"],[7.8,"客厅","每个房间一张大图，状态一目了然"],
+  [10,"倒地提醒","圆环拨时长，日间 / 夜间分开设"],[14.8,"提醒规则","什么情况才会提醒，写得明明白白"],[18.8,"生效时段","日间、夜间按时间自动切换"],
+  [23.6,"看护终端","在线、心跳、规则版本都看得到"],[29.6,"共同看护","全家一起看护，按顺序联系"],[34.6,"看护记录","看护时长和每一次提醒"],
+  [39.6,"处理结果","谁接手、谁确认，全程留痕"],[45.6,"隐私设置","只收结论，不传画面"],[48.8,"首页","简洁、温暖、好上手"]],
+ alarm:[[0,"雷达判定倒地","家属手机立刻弹出提醒"],[2.5,"提醒详情","哪个房间、几点，一键联系妈妈"],[4.5,"我来处理","家人看到你在处理，不会重复奔波"]]};
+const QP=new URLSearchParams(location.search).get("phone");
+const PH={ready:false,mode:"tour",want:false,cue:-1,show:QP!=null?QP!=="0":localStorage.getItem("phoneShow")!=="0"};
+function phoneOn(){return PH.ready&&PH.show&&(!KIOSK||QP==="1")}
+function phoneLayout(){const c=$('phonecard'),m=document.querySelector('main'),on=phoneOn();
+ c.style.display=on?"flex":"none";
+ const wide=on&&matchMedia('(min-width:1360px)').matches;   // 宽屏单独一列，窄屏放侧栏最上面
+ if(wide){if(c.parentNode!==m)m.appendChild(c)}else if(c.parentNode!==document.querySelector('.side'))document.querySelector('.side').prepend(c);
+ m.classList.toggle("ph3",wide);phoneSize();
+ const b=$('pphone');b.style.display=PH.ready&&!(KIOSK&&QP!=="1")?"":"none";b.classList.toggle("off",!PH.show);
+ b.innerHTML=`<i class="pi"></i>手机演示：${PH.show?"显示":"隐藏"}`;
+ const v=PH.mode==="alarm"?$('pv2'):$('pv1');if(on)v.play().catch(()=>{});else{$('pv1').pause();$('pv2').pause()}}
+// 宽屏时手机高度 = 主区域高度减去卡片标题和字幕（顶栏按钮多了会折行，不能按 100vh 估）
+function phoneSize(){const c=$('phonecard'),m=document.querySelector('main');
+ if(!m.classList.contains("ph3")){c.style.removeProperty("--ph");return}
+ const ph=m.clientHeight-20-c.querySelector('h3').offsetHeight-$('pcap').offsetHeight-14-14-14-2;
+ c.style.setProperty("--ph",Math.round(Math.max(360,Math.min(720,ph)))+"px")}
+function phoneMode(m){if(!PH.ready)return;PH.mode=m;PH.cue=-1;const al=m==="alarm",v=al?$('pv2'):$('pv1'),o=al?$('pv1'):$('pv2');
+ v.currentTime=0;if(phoneOn())v.play().catch(()=>{});v.style.opacity=1;o.style.opacity=0;setTimeout(()=>{if(PH.mode===m)o.pause()},450);
+ const ph=$('phone');ph.classList.remove("alarm");if(al){void ph.offsetWidth;ph.classList.add("alarm")}
+ $('phonecard').classList.toggle("alarm",al);
+ $('ptitle').textContent=al?"检测到倒地 · 家属手机同步提醒":"家属手机 · App 演示";$('pnote').textContent=al?"报警中":"点手机看报警流程";
+ $('pdots').innerHTML=PCUE[m].map(()=>"<i></i>").join("");phoneCue()}
+function phoneCue(){const v=PH.mode==="alarm"?$('pv2'):$('pv1'),cs=PCUE[PH.mode];let i=0;
+ while(i+1<cs.length&&v.currentTime>=cs[i+1][0])i++;
+ if(i===PH.cue)return;PH.cue=i;const cap=$('pcap');
+ cap.querySelector('b').textContent=cs[i][1];cap.querySelector('small').textContent=cs[i][2];
+ cap.classList.remove("fade");void cap.offsetWidth;cap.classList.add("fade");
+ [...$('pdots').children].forEach((d,k)=>d.classList.toggle("on",k===i))}
+function phoneAlarm(on){if(on===PH.want)return;PH.want=on;if(on&&PH.mode!=="alarm")phoneMode("alarm")}
+if(!KIOSK||QP==="1"){const v1=$('pv1'),v2=$('pv2');
+ v1.addEventListener('loadeddata',()=>{if(PH.ready)return;PH.ready=true;phoneMode(PH.want?"alarm":"tour");phoneLayout()});
+ v1.src='media/app_tour.mp4';v2.src='media/app_alarm.mp4';   // 文件不存在就加载失败，卡片保持隐藏
+ for(const v of[v1,v2])v.addEventListener('timeupdate',()=>{if((v===v2)===(PH.mode==="alarm"))phoneCue()});
+ v2.addEventListener('ended',()=>{if(PH.want){v2.currentTime=0;v2.play().catch(()=>{})}else phoneMode("tour")});
+ $('phone').onclick=()=>{if(PH.mode!=="alarm")phoneMode("alarm")};
+ $('pphone').onclick=()=>{PH.show=!PH.show;localStorage.setItem("phoneShow",PH.show?"1":"0");phoneLayout()};
+ matchMedia('(min-width:1360px)').addEventListener('change',phoneLayout);
+ new ResizeObserver(phoneSize).observe(document.querySelector('main'))}
 function pill(el,ok,html){el.innerHTML=html;el.classList.toggle("err",!ok)}
 function connect(){const es=new EventSource('events');
  es.onopen=()=>pill($('conn'),true,'<i class="dot live"></i>实时');
@@ -968,6 +1091,8 @@ async function camLoop(){for(;;){const ac=new AbortController(),to=setTimeout(()
 </script></body></html>"""
 
 
+MEDIA_TYPES = {".mp4": "video/mp4", ".webm": "video/webm", ".gif": "image/gif", ".png": "image/png",
+               ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}
 ZONE_KINDS = {"walk", "dwell", "counter", "static", "empty", "door", "other"}
 
 
@@ -1140,8 +1265,62 @@ def make_handler(state: State):
                         self.wfile.flush()
                 except OSError:
                     pass
+            elif path.startswith("/media/"):
+                self._media(path[7:])
             else:
                 self._send(404, "text/plain; charset=utf-8", b"not found")
+
+        def _media(self, name, head=False):
+            name = urllib.parse.unquote(name)
+            if not state.media_dir or not name or "/" in name or name.startswith("."):
+                return self._send(404, "text/plain; charset=utf-8", b"not found")
+            fp = os.path.join(state.media_dir, name)
+            if not os.path.isfile(fp):
+                return self._send(404, "text/plain; charset=utf-8", b"not found")
+            size = os.path.getsize(fp)
+            ctype = MEDIA_TYPES.get(os.path.splitext(name)[1].lower(), "application/octet-stream")
+            start, end, code = 0, size - 1, 200
+            rng = self.headers.get("Range", "")
+            if rng.startswith("bytes="):
+                a_, _, b_ = rng[6:].split(",")[0].partition("-")
+                try:
+                    if a_:
+                        start = int(a_); end = int(b_) if b_ else size - 1
+                    else:
+                        start = max(size - int(b_), 0)
+                    end = min(end, size - 1)
+                    if start > end:
+                        raise ValueError
+                    code = 206
+                except ValueError:
+                    self.send_response(416); self.send_header("Content-Range", f"bytes */{size}"); self.end_headers()
+                    return
+            self.send_response(code)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Accept-Ranges", "bytes")
+            self.send_header("Content-Length", str(end - start + 1))
+            self.send_header("Cache-Control", "max-age=300")
+            if code == 206:
+                self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+            self.end_headers()
+            if head:
+                return
+            try:
+                with open(fp, "rb") as f:
+                    f.seek(start); left = end - start + 1
+                    while left > 0:
+                        chunk = f.read(min(65536, left))
+                        if not chunk:
+                            break
+                        self.wfile.write(chunk); left -= len(chunk)
+            except OSError:   # 浏览器拖进度条时会中途断开
+                pass
+
+        def do_HEAD(self):
+            path = self.path.split("?")[0]
+            if path.startswith("/media/"):
+                return self._media(path[7:], head=True)
+            self.send_response(404); self.end_headers()
 
     return H
 
@@ -1175,21 +1354,25 @@ def main():
                     help="再读一块竖着装（转 90°）的 LD2450 测高度，建议用 /dev/serial/by-path/... 固定 USB 口")
     ap.add_argument("--vert-sign", type=float, default=-1.0,
                     help="竖装 LD2450 的 x 朝上为 +1、朝下为 -1。默认 -1（2026-12-18 坐/蹲实测：坐下时 x 变大）")
-    ap.add_argument("--vert-height", type=float, default=1.35, help="竖装 LD2450 离地高度（米），默认 1.35")
+    ap.add_argument("--vert-height", type=float, default=1.37,
+                    help="竖装 LD2450 离地高度（米），默认 1.37（2026-12-19 装进盒子后实测 137 cm）")
     ap.add_argument("--fall-low", type=float, default=0.45,
                     help="跌倒：重心低于这个高度（米）算倒地，默认 0.45（2026-12-19 用户要求从 0.40 调高，更容易报；代价是深蹲可能误报）")
-    ap.add_argument("--fall-hold", type=float, default=2.0, help="跌倒：倒地持续这么多秒就报警，默认 2（12-19 从 3 改短）")
+    ap.add_argument("--fall-hold", type=float, default=3.0, help="跌倒：倒地持续这么多秒就报警，默认 3（12-19 曾改成 2，误报多又改回 3）")
     ap.add_argument("--fall-max-range", type=float, default=3.0,
                     help="跌倒：只判断这个距离（米）以内的人，默认 3；更远处高度误差太大")
     ap.add_argument("--alarm-webhook", action="append", default=[], metavar="URL",
                     help="报警时 POST JSON 到这个地址（可写多次），给以后的手机 App 后端用")
     ap.add_argument("--zones", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "zones.json"),
                     help="场地分区文件（网页上可开关、切换场景），默认和本程序同目录的 zones.json")
+    ap.add_argument("--media", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "media"),
+                    help="/media/ 静态文件目录（网页侧栏的场地推断动画 zone_anim.mp4 放这里），默认同目录 media/")
     ap.add_argument("--demo", action="store_true")
     a = ap.parse_args()
 
     state = State(a.name)
     state.zones_path = a.zones
+    state.media_dir = a.media
     state.max_range = a.max_range
     if a.camera:
         try:

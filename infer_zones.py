@@ -11,6 +11,7 @@
   - 每个点按同一编号前后帧算速度（1 秒窗口），>0.25 m/s 算"走动"，<0.12 m/s 算"停着"。
   - 通道：走动点多的格子（经过次数 ≥ pass_min 条不同的轨迹段）。
   - 停留区：停着的时间多（≥ dwell_min 秒）且有人进出（至少 2 段不同的停留）。
+    但如果停留几乎全来自一整段连续时间、而且那里本来就是通道（走廊里几个人站着聊了几分钟），算临时停留，仍按通道。
   - 固定反射：几乎一直有目标、位置几乎不动（抖动 < 5 cm）、占录制时长 > 40%：多半是玻璃/柜子的反射，不是人。
   - 障碍（柜台?）：四周都有人走、中间没人进去的空洞（轨迹围起来的洞），多半是柜台、桌子、柱子。
   - 无人区：雷达视野内（±60°，max_range 内）从没人去过、也不被轨迹包围的大片区域。
@@ -126,6 +127,11 @@ def main():
     ap.add_argument("--png", help="另存诊断图")
     ap.add_argument("--pass-min", type=int, default=4, help="通道：至少几段不同轨迹走过，默认 4")
     ap.add_argument("--dwell-min", type=float, default=20, help="停留区：累计停留秒数，默认 20")
+    ap.add_argument("--episode-gap", type=float, default=45, help="停留间隔超过这么多秒算另一段，默认 45")
+    ap.add_argument("--transient-max", type=float, default=15,
+                    help="临时停留最长这么多分钟；更久的连续停留（热闹时茶歇区一直有人）仍算停留区，默认 15")
+    ap.add_argument("--transient-share", type=float, default=0.6,
+                    help="停留块里最长一段连续停留占比 ≥ 这个值、且这块多半是通道 → 当作临时停留（走廊里站着聊天），默认 0.6")
     a = ap.parse_args()
 
     rows = load(a.files)
@@ -138,7 +144,7 @@ def main():
     ci = lambda x: int(round((x + a.range) / CELL)); cj = lambda y: int(round(y / CELL))
     walk = np.zeros((ny, nx)); stay = np.zeros((ny, nx)); allp = np.zeros((ny, nx))
     passes = defaultdict(set); stays = defaultdict(set)
-    jitter = defaultdict(list)
+    jitter = defaultdict(list); stay_t = defaultdict(list)
     segs = segments(rows)
     for si, s in enumerate(segs):
         sp = speeds(s)
@@ -151,7 +157,7 @@ def main():
             if v > 0.25:
                 walk[j, i] += dt_frame; passes[(j, i)].add(si)
             elif v < 0.12:
-                stay[j, i] += dt_frame; stays[(j, i)].add(si)
+                stay[j, i] += dt_frame; stays[(j, i)].add(si); stay_t[(j, i)].append(t)
     npass = np.zeros((ny, nx)); nstay = np.zeros((ny, nx)); jit = np.full((ny, nx), np.nan)
     for (j, i), s in passes.items(): npass[j, i] = len(s)
     for (j, i), s in stays.items(): nstay[j, i] = len(s)
@@ -169,6 +175,34 @@ def main():
     static = (allp > 0.4 * T) & (jit < 0.05)
     static = ndimage.binary_dilation(static, k)
     dwell = (stay_s >= a.dwell_min) & (ndimage.maximum_filter(nstay, size=3) >= 2) & ~static
+    # 临时停留：停留时间大多来自一整段连续的时间（如几个人在走廊里站着聊了几分钟），且这块地方本身有很多人走过
+    # → 不算停留区，按通道处理。真正的茶歇区是不同时间、不同的人反复来停。
+    transient = []
+    lab_d, nd = ndimage.label(ndimage.binary_closing(dwell, k))
+    for c in range(1, nd + 1):
+        mm = lab_d == c
+        ts = sorted(t for (j, i), v in stay_t.items() if mm[j, i] for t in v)
+        if not ts:
+            continue
+        eps, cur = [], [ts[0], ts[0]]
+        for t in ts[1:]:
+            if t - cur[1] > a.episode_gap:
+                eps.append(cur); cur = [t, t]
+            else:
+                cur[1] = t
+        eps.append(cur)
+        cnt = [sum(e[0] <= t <= e[1] for t in ts) for e in eps]
+        share = max(cnt) / len(ts)
+        walked_frac = float(((npass_s >= a.pass_min) & mm).sum()) / mm.sum()
+        e = eps[int(np.argmax(cnt))]
+        cy, cx = [float(v.mean()) for v in np.nonzero(mm)]
+        info = (f"停留块 @({xs[0] + cx * CELL:+.1f},{ys[0] + cy * CELL:.1f}) 停留 {stay[mm].sum():.0f}s，"
+                f"最长连续一段占 {share:.0%}（{(e[0] - rows[0]['t']) / 60:.1f}–{(e[1] - rows[0]['t']) / 60:.1f} 分钟），"
+                f"其中 {walked_frac:.0%} 的格子是通道")
+        if share >= a.transient_share and walked_frac >= 0.5 and e[1] - e[0] <= a.transient_max * 60:
+            dwell &= ~mm; transient.append(info); print("  [临时停留→按通道] " + info)
+        else:
+            print("  [停留区] " + info)
     path = (npass_s >= a.pass_min) & ~static & ~dwell
     visited = ndimage.binary_closing(ndimage.binary_dilation(allp > 0, k), k)
     walked = ndimage.binary_closing(ndimage.binary_dilation(npass >= 2, k), k, iterations=2)

@@ -11,3 +11,5 @@ docs/hlk_official/*.pdf
 docs/HLK-LD6004_manual.pdf
 # 家人看护后端本地数据库
 family_care/server/care.db*
+# 大 GIF 用小版代替
+promo/场地推断.gif

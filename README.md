@@ -36,7 +36,14 @@
 | <img src="docs/img/venue.jpg" width="420"> | <img src="captures/calib1/overlay_preview.jpg" width="420"> |
 | 🏟️ 黑客松会场实拍：雷达同时盯住两个人 | 🎯 雷达目标（彩框）与真人严丝合缝 |
 
-🎞️ 宣传片：[30 秒速览](promo/雷达宣传_30秒.mp4) · [2 分钟完整版](promo/雷达宣传_完整2分钟.mp4) · [会场门口 90 秒实录](promo/门口_90秒.mp4)
+<table>
+<tr>
+<td width="62%" align="center"><img src="promo/场地推断_小.gif" width="100%"><br><sub>🗺️ 40 分钟人流 → 自动“画”出走廊、柜台、茶歇区</sub></td>
+<td width="38%" align="center"><img src="media/app_tour.jpg" width="230"><br><sub>📱 家人看护 App：妈妈的家，3 人共同看护</sub></td>
+</tr>
+</table>
+
+🎞️ 宣传片：[30 秒速览](promo/雷达宣传_30秒.mp4) · [2 分钟完整版](promo/雷达宣传_完整2分钟.mp4) · [会场门口 90 秒实录](promo/门口_90秒.mp4) · [场地推断动画](promo/场地推断.mp4) · [App 演示](media/app_tour.mp4) · [App 倒地提醒](media/app_alarm.mp4)
 
 ---
 
@@ -44,7 +51,7 @@
 
 <table>
 <tr>
-<td width="33%" valign="top">
+<td width="25%" valign="top">
 
 ### 👀 隔空定位
 多人同时追踪，10 Hz 刷新，
@@ -52,7 +59,7 @@
 手机、电脑、大屏打开网页就能看。
 
 </td>
-<td width="33%" valign="top">
+<td width="25%" valign="top">
 
 ### 🚨 跌倒报警
 一块雷达“竖起来”装，
@@ -61,12 +68,21 @@
 **全屏红光 + 警报声**，并可推送给 App。
 
 </td>
-<td width="33%" valign="top">
+<td width="25%" valign="top">
 
 ### 🗺️ 读懂场地
 让雷达在会场“看” 40 分钟，
 它自己画出：主走廊、柜台、茶歇区。
 没人告诉它，它从人流里**猜出来的**。
+
+</td>
+<td width="25%" valign="top">
+
+### 📱 家人看护 App
+老人在家倒地，
+远方子女的手机**立刻响铃**。
+谁接手、谁通知、谁确认平安，
+一家人一目了然。
 
 </td>
 </tr>
@@ -96,7 +112,7 @@
    │ LD2450 ×2    │ ───────────▶ │  树莓派 5         │ ───────────────────▶ │ 手机 / 电脑   │
    │ (水平 + 竖装) │              │  radar_node.py   │                      │ 浏览器实时屏  │
    └──────────────┘              │  跌倒判定 · 分区  │ ──▶ HDMI 展示大屏     └──────────────┘
-                                 └──────────────────┘ ──▶ 报警 Webhook → App
+                                 └──────────────────┘ ──▶ 家人看护后端 ──▶ 📱 子女手机
 ```
 
 几块 24 GHz 毫米波雷达 + 一台树莓派 + 一个随身 WiFi，就是全部家当。
@@ -127,7 +143,8 @@ python3 radar_node.py --ld2450-vert /dev/serial/by-path/<竖装雷达的口>
 | 路径 | 内容 |
 |---|---|
 | `radar_node.py` | 🧠 核心：读雷达、跌倒判定、场地分区、实时网页，一个文件全搞定 |
-| `infer_zones.py` | 🗺️ 从人流轨迹自动推断场地分区 |
+| `family_care/` | 📱 家人看护：安卓 App + 树莓派后端，倒地提醒推到家人手机 |
+| `infer_zones.py` · `make_zone_anim.py` | 🗺️ 从人流轨迹自动推断场地分区，并生成回放动画 |
 | `kiosk/` · `setup_pi.sh` | 📺 树莓派一键部署 + 开机全屏展示 |
 | `make_promo.py` | 🎬 宣传片生成器（雷达画面 × 摄像头对照） |
 | `captures/` | 🧪 实测数据：走动、蹲起、跳跃、会场 40 分钟轨迹 |
