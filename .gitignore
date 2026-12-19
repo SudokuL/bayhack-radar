@@ -9,3 +9,5 @@ captures/*.pkl
 # 厂商资料（版权归原厂）
 docs/hlk_official/*.pdf
 docs/HLK-LD6004_manual.pdf
+# 家人看护后端本地数据库
+family_care/server/care.db*

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 前景：Lucide "BellRing"（ISC），放在 108dp 自适应图标的安全区中间 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:translateX="33" android:translateY="33" android:scaleX="1.75" android:scaleY="1.75">
+        <path android:pathData="M10.268,21a2,2 0,0 0,3.464 0" android:strokeColor="#FFFFFFFF" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"/>
+        <path android:pathData="M3.262,15.326A1,1 0,0 0,4 17h16a1,1 0,0 0,0.74 -1.673C19.41,13.956 18,12.499 18,8A6,6 0,0 0,6 8c0,4.499 -1.411,5.956 -2.738,7.326" android:strokeColor="#FFFFFFFF" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"/>
+    </group>
+</vector>

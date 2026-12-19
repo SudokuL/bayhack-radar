@@ -1,0 +1,32 @@
+{
+  "_note": "演示用的预置家庭和测试凭据（只用于内网联调，不是真实账号）。正式接入时换成已有的登录和设备绑定。",
+  "household": {
+    "householdId": "h1",
+    "householdName": "妈妈的家",
+    "timezone": "Asia/Shanghai",
+    "contact": {"name": "妈妈", "phone": null}
+  },
+  "areas": [
+    {"areaId": "living", "name": "客厅"},
+    {"areaId": "bed", "name": "主卧"},
+    {"areaId": "bath", "name": "卫生间"},
+    {"areaId": "dining", "name": "餐厅"}
+  ],
+  "devices": [
+    {"deviceId": "d1", "name": "客厅看护终端", "areaId": "living", "token": "demo-device-d1"}
+  ],
+  "members": [
+    {"userId": "u1", "name": "小林", "role": "ADMIN", "priority": 1, "token": "demo-u1"},
+    {"userId": "u2", "name": "姐姐", "role": "MEMBER", "priority": 2, "token": "demo-u2"},
+    {"userId": "u3", "name": "哥哥", "role": "MEMBER", "priority": 3, "token": "demo-u3"}
+  ],
+  "outsiders": [
+    {"userId": "u9", "name": "无权限账号", "token": "demo-u9"}
+  ],
+  "rule": {
+    "dayStart": "07:00", "dayEnd": "22:00",
+    "day": {"enabled": true, "limitSec": 60},
+    "night": {"enabled": true, "limitSec": 60},
+    "syncFamily": false
+  }
+}

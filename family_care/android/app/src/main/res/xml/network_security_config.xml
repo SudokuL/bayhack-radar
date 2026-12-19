@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 黑客松内网联调：后端在树莓派上走 http（Tailscale / 随身 WiFi 内网）。正式环境应改为 HTTPS 并去掉明文许可。 -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

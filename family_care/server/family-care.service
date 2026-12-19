@@ -1,0 +1,16 @@
+[Unit]
+Description=家人看护后端（/v1 接口 + 雷达适配器 + App 推送长连接）
+After=network-online.target radar-node.service
+Wants=network-online.target
+
+[Service]
+User=pi
+WorkingDirectory=/home/pi/family-care
+# 被看护人电话可在 /home/pi/family-care/env 里写 CARE_CONTACT_PHONE=...（不写则 App 提示暂无号码）
+EnvironmentFile=-/home/pi/family-care/env
+ExecStart=/usr/bin/python3 -u /home/pi/family-care/server.py --port 8100 --db /home/pi/family-care/care.db --radar http://127.0.0.1:8000 --demo
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
