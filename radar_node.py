@@ -13,7 +13,8 @@
                                        POST {"scenes": {...}} 整体替换。文件默认 radar_node.py 同目录 zones.json，
                                        可用 infer_zones.py 从轨迹自动生成后再手改名字
   http://<树莓派地址>:8000/media/<文件> radar_node.py 同目录 media/ 下的静态文件（支持 Range，Safari 播视频要用）；
-                                       网页侧栏的"场地推断动画"就是 media/zone_anim.mp4（make_zone_anim.py 生成）
+                                       网页侧栏的"场地推断动画"卡片轮播 media/zone_anim.mp4（make_zone_anim.py 生成）
+                                      和 media/fall_split.mp4（倒地实拍 | 墙后摄像头，左右拼接）
                                        "家属手机 App 演示"是 media/app_tour.mp4（平时循环）和 app_alarm.mp4（报警时切换），
                                        安卓模拟器录屏，见 family_care/README.md
 
@@ -658,7 +659,7 @@ select.pill{cursor:pointer;font:inherit;font-size:12.5px;color:var(--t1);appeara
 #animcard{display:none;flex:none;cursor:zoom-in;transition:border-color .2s,box-shadow .2s}
 #animcard:hover{border-color:#22d3ee66;box-shadow:0 10px 30px #0006,0 0 0 1px #22d3ee33,0 0 24px #22d3ee22}
 #aw{position:relative;margin:6px 12px 12px;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#05090f;border:1px solid #16324a}
-#aw video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+#aw video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;transition:opacity .5s}
 #aw .scan{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,transparent 0,#22d3ee14 50%,transparent 100%);
  height:40%;animation:awscan 3.2s linear infinite;mix-blend-mode:screen}
 @keyframes awscan{from{transform:translateY(-100%)}to{transform:translateY(250%)}}
@@ -733,8 +734,8 @@ html.kiosk main.ph3{grid-template-columns:minmax(0,1fr) minmax(250px,min(380px,3
  <div class="side">
   <section class="card" id="cam"><h3><span>摄像头 · YOLO</span><span class="legend"><span><i class="sw c" style="border-color:#ffffffaa"></i>YOLO 人框</span><span><i class="sw a"></i>雷达目标</span></span></h3>
    <div id="vw"><img id="vid" alt=""><canvas id="ov"></canvas></div></section>
-  <section class="card" id="animcard" title="点击放大"><h3><span>场地推断 · 40 分钟轨迹回放</span><span class="note">点击放大 ⤢</span></h3>
-   <div id="aw"><video id="animv" muted loop playsinline preload="metadata"></video><div class="scan"></div></div></section>
+  <section class="card" id="animcard" title="点击放大"><h3><span id="atitle">场地推断 · 40 分钟轨迹回放</span><span class="note">点击放大 ⤢</span></h3>
+   <div id="aw"><video id="animv" muted playsinline preload="auto"></video><video id="animv2" muted playsinline preload="auto" style="opacity:0"></video><div class="scan"></div></div></section>
   <section class="card" id="hcard"><h3><span id="htitle">高度 · 最近 15 秒</span><span class="note" id="zref">相对雷达</span></h3>
    <div class="cv" id="hcv"><canvas id="hc"></canvas></div></section>
   <section class="card" id="tcard"><h3><span>目标列表</span><span class="note" id="tcount"></span></h3>
@@ -747,7 +748,7 @@ html.kiosk main.ph3{grid-template-columns:minmax(0,1fr) minmax(250px,min(380px,3
   <div id="pcap"><b></b><small></small><div id="pdots"></div></div></section>
 </main>
 <div id="tip"></div>
-<div id="amodal"><div class="box"><video id="animbig" muted loop playsinline controls></video>
+<div id="amodal"><div class="box"><video id="animbig" muted playsinline controls></video>
  <button id="aclose" title="关闭（Esc）">✕</button></div></div>
 <script>
 // 摄像头标定（820x616 画面）：u = CX + K·x/y，人框高 h = A/y；雷达 x 正方向 = 画面左侧
@@ -988,12 +989,20 @@ function drawZones(g,a0,a1,Rp){const S=zShow&&zScene();if(!S||!S.zones)return;co
   ctx.fillStyle="#0a0f16b0";ctx.beginPath();ctx.roundRect(lp[0]-w/2,lp[1]-10*d,w,20*d,5*d);ctx.fill();
   ctx.fillStyle=z.kind==="empty"||z.kind==="static"?T2:col;ctx.fillText(t,lp[0],lp[1]+0.5*d)}
  ctx.textAlign="left";ctx.textBaseline="alphabetic";ctx.restore()}
-// ===== 场地推断动画（media/zone_anim.mp4，展示屏上不加载）=====
-if(!KIOSK){const v=$('animv'),big=$('animbig'),md=$('amodal'),SRC='media/zone_anim.mp4';
- v.addEventListener('loadeddata',()=>{$('animcard').style.display="flex";v.play().catch(()=>{})});
- v.src=SRC;   // 文件不存在就加载失败，卡片保持隐藏
- const open=()=>{if(!big.src)big.src=SRC;md.classList.add("on");v.pause();big.currentTime=0;big.play().catch(()=>{})};
- const close=()=>{md.classList.remove("on");big.pause();v.play().catch(()=>{})};
+// ===== 场地推断动画 ⇄ 倒地实拍 轮播（media/zone_anim.mp4、fall_split.mp4，展示屏上不加载）=====
+// 两个 <video> 叠放各预载一段，一段播完淡入另一段；只有一段加载成功就单段循环，都失败则卡片保持隐藏
+if(!KIOSK){const vs=[$('animv'),$('animv2')],big=$('animbig'),md=$('amodal'),
+ CL=[['media/zone_anim.mp4','场地推断 · 40 分钟轨迹回放'],['media/fall_split.mp4','倒地实拍 · 左现场 / 右墙后摄像头']],ok=[false,false];
+ let cur=0,bi=0,started=false;
+ const next=i=>ok[1-i]?1-i:i;
+ const show=i=>{cur=i;$('atitle').textContent=CL[i][1];vs.forEach((v,j)=>v.style.opacity=j===i?1:0)};
+ vs.forEach((v,i)=>{
+  v.addEventListener('loadeddata',()=>{ok[i]=true;if(started)return;started=true;$('animcard').style.display="flex";show(i);v.play().catch(()=>{})},{once:true});
+  v.addEventListener('ended',()=>{const n=next(i),w=vs[n];w.currentTime=0;show(n);if(!md.classList.contains("on"))w.play().catch(()=>{})});
+  v.src=CL[i][0]});
+ big.addEventListener('ended',()=>{bi=next(bi);big.src=CL[bi][0];big.play().catch(()=>{})});
+ const open=()=>{bi=cur;big.src=CL[bi][0];md.classList.add("on");vs[cur].pause();big.currentTime=0;big.play().catch(()=>{})};
+ const close=()=>{md.classList.remove("on");big.pause();vs[cur].play().catch(()=>{})};
  $('animcard').onclick=open;$('aclose').onclick=e=>{e.stopPropagation();close()};
  md.addEventListener('click',e=>{if(e.target===md)close()});
  addEventListener('keydown',e=>{if(e.key==="Escape"&&md.classList.contains("on"))close()})}
