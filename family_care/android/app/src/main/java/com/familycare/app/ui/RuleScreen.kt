@@ -43,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.familycare.app.AppVm
+import com.familycare.app.LIMITS
 import com.familycare.app.Home
 import com.familycare.app.R
 import com.familycare.app.Sheet
@@ -149,7 +150,7 @@ private fun Opt(label: String, icon: Int, on: Boolean, onClick: () -> Unit) =
         T(label, 15.sp, if (on) C.ink else C.sub)
     }
 
-/** 圆环：上半圈 30–90 秒，每档 5 秒。拖动只预览，松手按最近档位提交。 */
+/** 圆环：上半圈按档位均分（3、5、10 … 90 秒）。拖动只预览，松手按最近档位提交。 */
 @Composable
 fun Dial(value: Int, enabled: Boolean, editable: Boolean, onCommit: (Int) -> Unit) {
     var drag by remember { mutableStateOf<Int?>(null) }
@@ -163,7 +164,7 @@ fun Dial(value: Int, enabled: Boolean, editable: Boolean, onCommit: (Int) -> Uni
             a < 90f -> 1f
             else -> 0f
         }
-        return (30 + (frac * 12).roundToInt() * 5).coerceIn(30, 90)
+        return LIMITS[(frac * LIMITS.lastIndex).roundToInt().coerceIn(0, LIMITS.lastIndex)]
     }
     Box(Modifier.fillMaxWidth().height(372.dp).padding(top = 18.dp), Alignment.Center) {
         val sizeDp = 290.dp
@@ -188,14 +189,15 @@ fun Dial(value: Int, enabled: Boolean, editable: Boolean, onCommit: (Int) -> Uni
             val on = if (enabled) C.orange else C.faint
             drawCircle(if (enabled) Color(0xFFFFF7F1) else Color(0xFFF7F7F7), rad - stroke / 2, c)
             drawArc(if (enabled) Color(0xFFFBE2D2) else C.chip, 0f, 360f, false, tl, sz, style = Stroke(stroke))
-            val sweep = (v - 30) / 60f * 180f
+            val idx = LIMITS.indexOf(v).let { if (it < 0) LIMITS.indexOfFirst { l -> l >= v }.coerceAtLeast(0) else it }
+            val sweep = idx.toFloat() / LIMITS.lastIndex * 180f
             drawArc(Brush.sweepGradient(listOf(on.copy(alpha = 0.5f), on, on), c), 180f, sweep.coerceAtLeast(0.5f), false, tl, sz,
                 style = Stroke(stroke, cap = StrokeCap.Round))
             // 刻度
-            for (i in 0..12) {
-                val a = Math.toRadians(180.0 + i * 15)
+            for (i in 0..LIMITS.lastIndex) {
+                val a = Math.toRadians(180.0 + i * 180.0 / LIMITS.lastIndex)
                 val r1 = rad + stroke / 2 + with(density) { 6.dp.toPx() }
-                val r2 = r1 + with(density) { (if (i % 3 == 0) 12.dp else 7.dp).toPx() }
+                val r2 = r1 + with(density) { (if (LIMITS[i] in listOf(3, 30, 60, 90)) 12.dp else 7.dp).toPx() }
                 drawLine(C.faint, Offset(c.x + r1 * cos(a).toFloat(), c.y + r1 * sin(a).toFloat()),
                     Offset(c.x + r2 * cos(a).toFloat(), c.y + r2 * sin(a).toFloat()), 3f)
             }
@@ -207,8 +209,8 @@ fun Dial(value: Int, enabled: Boolean, editable: Boolean, onCommit: (Int) -> Uni
         }
         // 刻度数字：按角度放在刻度线外侧
         Box(Modifier.size(sizeDp + 70.dp)) {
-            listOf(30, 45, 60, 75, 90).forEach { n ->
-                val ang = Math.toRadians(180.0 + (n - 30) * 3.0)
+            listOf(3, 30, 60, 90).forEach { n ->
+                val ang = Math.toRadians(180.0 + LIMITS.indexOf(n) * 180.0 / LIMITS.lastIndex)
                 val rr = 162.0
                 T("$n", 14.sp, if (n == v) C.ink else C.sub, if (n == v) FontWeight.Bold else FontWeight.Normal,
                     Modifier.align(Alignment.Center).offset((rr * cos(ang)).dp, (rr * sin(ang)).dp - 2.dp))

@@ -15,6 +15,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.util.UUID
 
+/** 可选的提醒时长：演示用最短 3 秒，其余 5–90 秒每档 5 秒（与后端 LIMIT_CHOICES 一致）。 */
+val LIMITS: List<Int> = listOf(3) + (5..90 step 5)
+
 sealed interface Screen {
     data object Home : Screen
     data class RuleSetting(val deviceId: String) : Screen
@@ -292,7 +295,8 @@ class AppVm(app: Application) : AndroidViewModel(app) {
     fun stepLimit(deviceId: String, night: Boolean, delta: Int) {
         val r = rules[deviceId] ?: return
         val w = if (night) r.night else r.day
-        val v = (w.limitSec + delta).coerceIn(30, 90)
+        val i = LIMITS.indexOf(w.limitSec).let { if (it < 0) LIMITS.indexOfFirst { l -> l >= w.limitSec } else it }
+        val v = LIMITS[(i + delta.coerceIn(-1, 1)).coerceIn(0, LIMITS.lastIndex)]
         if (v == w.limitSec) return
         rules[deviceId] = if (night) r.copy(night = w.copy(limitSec = v)) else r.copy(day = w.copy(limitSec = v))
         stepJob?.cancel()

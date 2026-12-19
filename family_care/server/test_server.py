@@ -182,7 +182,10 @@ class HouseholdTests(Base):
         self.assertEqual((r["version"], r["day"]["limitSec"]), (2, 45))
         e = self.err(self.app.update_rule, U1, "d1", self.rule_body(expectedVersion=1))
         self.assertEqual(e.code, "STALE_VERSION")
-        for bad in ({"day": {"enabled": True, "limitSec": 47}}, {"day": {"enabled": True, "limitSec": 95}},
+        r = self.app.update_rule(U1, "d1", self.rule_body(day={"enabled": True, "limitSec": 3}))
+        self.assertEqual(r["day"]["limitSec"], 3)            # 演示档：最短 3 秒
+        for bad in ({"day": {"enabled": True, "limitSec": 4}}, {"day": {"enabled": True, "limitSec": 2}},
+                    {"day": {"enabled": True, "limitSec": 47}}, {"day": {"enabled": True, "limitSec": 95}},
                     {"dayStart": "22:00", "dayEnd": "07:00"}, {"dayStart": "7:00"}):
             self.assertIn(self.err(self.app.update_rule, U1, "d1", self.rule_body(**bad)).status, (400, 422))
 
@@ -321,6 +324,18 @@ class AdapterTests(Base):
         time.sleep(0.3)
         self.assertEqual(self.radar.acks[-1]["id"], 5)
         self.assertIsNone(self.radar.active)
+
+    def test_three_second_limit(self):
+        self.app.update_rule(U1, "d1", self.rule_body(day={"enabled": True, "limitSec": 3},
+                                                      night={"enabled": True, "limitSec": 3}))
+        self.run_for(11)                    # 心跳拿到 v2
+        t0 = self.clock.t
+        self.radar.active = {"id": 9, "type": "fall", "t": t0 + 2, "t_start": t0, "acked": False, "recovered": False}
+        self.run_for(3)
+        self.assertEqual(self.app.list_events(U1, None, None)["items"], [])
+        self.run_for(1)
+        ev = self.app.list_events(U1, None, None)["items"]
+        self.assertEqual((len(ev), ev[0]["limitSec"], ev[0]["continuousStillSec"]), (1, 3, 4))
 
     def test_recover_before_limit(self):
         t0 = self.clock.t

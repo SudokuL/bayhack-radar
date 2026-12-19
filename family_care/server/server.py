@@ -37,7 +37,8 @@ from urllib.parse import parse_qs, urlparse
 from zoneinfo import ZoneInfo
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-LIMIT_MIN, LIMIT_MAX, LIMIT_STEP = 30, 90, 5
+# 交接包原型是 30–90 秒、每档 5 秒；黑客松现场演示放开到最短 3 秒（3、5、10 … 90）
+LIMIT_CHOICES = [3] + list(range(5, 91, 5))
 HHMM = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 
 
@@ -110,8 +111,8 @@ def check_window(w, name: str) -> dict:
         raise bad(f"{name} 必须是对象")
     en = need(w, "enabled", bool)
     lim = need(w, "limitSec", int)
-    if not (LIMIT_MIN <= lim <= LIMIT_MAX) or lim % LIMIT_STEP:
-        raise ApiError(422, "BAD_REQUEST", f"{name}.limitSec 需在 {LIMIT_MIN}–{LIMIT_MAX} 秒之间，每档 {LIMIT_STEP} 秒")
+    if lim not in LIMIT_CHOICES:
+        raise ApiError(422, "BAD_REQUEST", f"{name}.limitSec 只能是 3 秒或 5–90 秒（每档 5 秒）")
     return {"enabled": en, "limitSec": lim}
 
 
@@ -1015,6 +1016,15 @@ def make_handler(app: App, adapter: RadarAdapter | None, demo: bool):
     return H
 
 
+class QuietServer(ThreadingHTTPServer):
+    """手机切网、锁屏时连接会被对端重置，这类断开不打整段堆栈。"""
+
+    def handle_error(self, request, client_address):
+        if isinstance(sys.exc_info()[1], (ConnectionResetError, BrokenPipeError, TimeoutError)):
+            return
+        super().handle_error(request, client_address)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="家人看护后端")
     ap.add_argument("--host", default="0.0.0.0")
@@ -1038,7 +1048,7 @@ def main(argv=None):
         adapter = RadarAdapter(app, a.radar, a.radar_device, accept_test=a.radar_accept_test,
                                ack_on_recover=not a.no_radar_ack_on_recover)
         adapter.start()
-    srv = ThreadingHTTPServer((a.host, a.port), make_handler(app, adapter, a.demo))
+    srv = QuietServer((a.host, a.port), make_handler(app, adapter, a.demo))
     srv.daemon_threads = True
     log(f"家人看护后端 http://{a.host}:{a.port}/v1  数据库 {a.db}  演示接口{'开' if a.demo else '关'}")
     try:
