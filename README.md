@@ -9,7 +9,7 @@
 ![Privacy](https://img.shields.io/badge/隐私-零画面-6c5ce7?style=for-the-badge)
 ![Hackathon](https://img.shields.io/badge/BayHack-2026-ff9f1c?style=for-the-badge)
 
-<a href="https://gitee.com/ruidaliu/bayhack-radar/raw/main/media/fall_sync.mp4"><img src="docs/gif/fall_sync.gif" width="900" alt="左：实拍有人倒地 · 右：玻璃房里的雷达同步报警"></a>
+<a href="media/fall_sync.mp4"><img src="docs/gif/fall_sync.gif" width="900" alt="左：实拍有人倒地 · 右：玻璃房里的雷达同步报警"></a>
 
 <sub>👈 有人突然倒地　·　雷达藏在磨砂玻璃会议室里，隔着玻璃“看见”，几秒后全屏红色警报 👉</sub>
 
@@ -35,20 +35,20 @@
 
 <table>
 <tr>
-<td width="50%" align="center"><a href="https://gitee.com/ruidaliu/bayhack-radar/raw/main/media/fall_dashboard.mp4"><img src="docs/gif/fall_dashboard.gif" width="100%"></a><br><b>🚨 雷达大屏：倒地报警全过程</b><br><sub>分区地图 · 点云 · 高度曲线 · 红色警报</sub></td>
-<td width="50%" align="center"><a href="https://gitee.com/ruidaliu/bayhack-radar/raw/main/promo/雷达宣传_30秒.mp4"><img src="docs/gif/promo30.gif" width="100%"></a><br><b>📡 30 秒看懂：只用雷达追踪人</b><br><sub>还有 <a href="https://gitee.com/ruidaliu/bayhack-radar/raw/main/promo/雷达宣传_完整2分钟.mp4">2 分钟完整版</a></sub></td>
+<td width="50%" align="center"><a href="media/fall_dashboard.mp4"><img src="docs/gif/fall_dashboard.gif" width="100%"></a><br><b>🚨 雷达大屏：倒地报警全过程</b><br><sub>分区地图 · 点云 · 高度曲线 · 红色警报</sub></td>
+<td width="50%" align="center"><a href="promo/雷达宣传_30秒.mp4"><img src="docs/gif/promo30.gif" width="100%"></a><br><b>📡 30 秒看懂：只用雷达追踪人</b><br><sub>还有 <a href="promo/雷达宣传_完整2分钟.mp4">2 分钟完整版</a></sub></td>
 </tr>
 <tr>
-<td width="50%" align="center"><a href="https://gitee.com/ruidaliu/bayhack-radar/raw/main/promo/场地推断.mp4"><img src="promo/场地推断_小.gif" width="100%"></a><br><b>🗺️ 40 分钟人流 → 自动画出场地</b><br><sub>走廊、柜台、茶歇区，全是它自己猜的</sub></td>
-<td width="50%" align="center"><a href="https://gitee.com/ruidaliu/bayhack-radar/raw/main/promo/门口_90秒.mp4"><img src="docs/gif/door.gif" width="100%"></a><br><b>🏟️ 黑客松会场门口实录</b><br><sub>人来人往，多人同时追踪</sub></td>
+<td width="50%" align="center"><a href="promo/场地推断.mp4"><img src="promo/场地推断_小.gif" width="100%"></a><br><b>🗺️ 40 分钟人流 → 自动画出场地</b><br><sub>走廊、柜台、茶歇区，全是它自己猜的</sub></td>
+<td width="50%" align="center"><a href="promo/门口_90秒.mp4"><img src="docs/gif/door.gif" width="100%"></a><br><b>🏟️ 黑客松会场门口实录</b><br><sub>人来人往，多人同时追踪</sub></td>
 </tr>
 </table>
 
 <table>
 <tr>
-<td align="center"><a href="https://gitee.com/ruidaliu/bayhack-radar/raw/main/media/app_alarm.mp4"><img src="docs/gif/app_alarm.gif" width="220"></a><br><b>📱 倒地提醒</b></td>
-<td align="center"><a href="https://gitee.com/ruidaliu/bayhack-radar/raw/main/media/app_tour.mp4"><img src="docs/gif/app_tour.gif" width="220"></a><br><b>🏠 家人看护 App</b></td>
-<td align="center"><a href="https://gitee.com/ruidaliu/bayhack-radar/raw/main/media/fall_real.mp4"><img src="docs/img/fall_real.jpg" width="360"></a><br><b>🎥 倒地实拍</b><br><sub>雷达在身后的磨砂玻璃房里，隔着玻璃报警</sub></td>
+<td align="center"><a href="media/app_alarm.mp4"><img src="docs/gif/app_alarm.gif" width="220"></a><br><b>📱 倒地提醒</b></td>
+<td align="center"><a href="media/app_tour.mp4"><img src="docs/gif/app_tour.gif" width="220"></a><br><b>🏠 家人看护 App</b></td>
+<td align="center"><a href="media/fall_real.mp4"><img src="docs/img/fall_real.jpg" width="360"></a><br><b>🎥 倒地实拍</b><br><sub>雷达在身后的磨砂玻璃房里，隔着玻璃报警</sub></td>
 </tr>
 </table>
 
