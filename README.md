@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/img/cover.jpg" width="100%" alt="隔空看见人 封面">
+
 # 📡 隔空看见人
 
 ### 不用摄像头，不碰身体，一块雷达就知道 —— 谁在、在哪、有没有摔倒。

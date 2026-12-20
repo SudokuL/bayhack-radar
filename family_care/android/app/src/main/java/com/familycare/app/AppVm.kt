@@ -68,6 +68,7 @@ class AppVm(app: Application) : AndroidViewModel(app) {
     var sheet by mutableStateOf<Sheet?>(null)
     var toast by mutableStateOf<Pair<Long, String>?>(null)
     var busy by mutableStateOf(false)
+    var discovering by mutableStateOf(false)
     var dialNumber by mutableStateOf<String?>(null)
     var nightTab by mutableStateOf(false)     // P02 当前查看的时段（只切换不提交）
 
@@ -119,11 +120,27 @@ class AppVm(app: Application) : AndroidViewModel(app) {
 
     // ---------------- 登录
     fun login(server: String, user: DemoUser, onError: (String) -> Unit) {
-        val url = server.trim().trimEnd('/').let { if (it.startsWith("http")) it else "http://$it" }
+        val typed = server.trim().trimEnd('/')
+        var url = if (typed.isEmpty()) "" else if (typed.startsWith("http")) typed else "http://$typed"
         busy = true
         viewModelScope.launch {
             try {
-                val h = ApiClient(url, user.token).home()
+                // 填的地址连不上（或留空）时，在同一 WiFi 里自动找树莓派：现场 DHCP 可能换 IP
+                val h = try {
+                    if (url.isEmpty() || !Discover.probe(url, user.token)) throw ApiException(0, "NETWORK", "")
+                    ApiClient(url, user.token).home()
+                } catch (e: ApiException) {
+                    if (e.status != 0) throw e
+                    discovering = true
+                    val host = url.removePrefix("http://").substringBefore(':').ifEmpty { null }
+                    val found = Discover.find(getApplication(), user.token, host)
+                        ?: throw ApiException(0, "NETWORK",
+                            if (Discover.localIpv4(getApplication()) == null) "手机没连 WiFi，请先连上现场 WiFi 再进入"
+                            else "在当前 WiFi 里没找到家庭服务，请确认和树莓派连的是同一个 WiFi")
+                    url = found
+                    say("已自动找到家庭服务 ${found.removePrefix("http://")}")
+                    ApiClient(url, user.token).home()
+                }
                 Settings.server = url; Settings.token = user.token; Settings.userId = user.userId
                 home = h; homeLoadedAt = System.currentTimeMillis(); homeError = null
                 loggedIn = true
@@ -132,7 +149,7 @@ class AppVm(app: Application) : AndroidViewModel(app) {
                 syncNotify(force = true)
             } catch (e: ApiException) {
                 onError(if (e.status == 403) "这个账号没有家庭权限" else e.message)
-            } finally { busy = false }
+            } finally { busy = false; discovering = false }
         }
     }
 
