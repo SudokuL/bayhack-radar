@@ -178,7 +178,7 @@ fun LoginScreen(vm: AppVm) {
         Spacer(Modifier.height(6.dp))
         OutlinedTextField(server, { server = it }, Modifier.fillMaxWidth(), singleLine = true,
             shape = RoundedCornerShape(18.dp))
-        T("树莓派上的家人看护服务，如 http://100.116.157.21:8100（Tailscale）或局域网地址", 12.sp, C.sub,
+        T("连上现场 WiFi 后直接点「进入」即可；这个地址连不上时，会在同一 WiFi 里自动查找树莓派。", 12.sp, C.sub,
             modifier = Modifier.padding(top = 6.dp))
         Spacer(Modifier.height(20.dp))
         T("以谁的身份登录（演示账号）", 14.sp, C.sub)
@@ -196,7 +196,7 @@ fun LoginScreen(vm: AppVm) {
         }
         if (err != null) T(err!!, 14.sp, C.red, modifier = Modifier.padding(top = 12.dp))
         Spacer(Modifier.height(22.dp))
-        PrimaryBtn(if (vm.busy) "正在连接…" else "进入", { err = null; vm.login(server, pick) { err = it } }, enabled = !vm.busy)
+        PrimaryBtn(if (vm.discovering) "正在同一 WiFi 里查找…" else if (vm.busy) "正在连接…" else "进入", { err = null; vm.login(server, pick) { err = it } }, enabled = !vm.busy)
         Spacer(Modifier.height(14.dp))
         T("演示账号是家庭服务里预置的测试身份，只用于内网联调。", 12.sp, C.sub, modifier = Modifier.fillMaxWidth())
         Spacer(Modifier.height(30.dp))

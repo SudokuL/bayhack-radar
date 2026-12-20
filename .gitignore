@@ -13,3 +13,5 @@ docs/HLK-LD6004_manual.pdf
 family_care/server/care.db*
 # 大 GIF 用小版代替
 promo/场地推断.gif
+# 会场摄像头抓拍（可能拍到无关人员），不公开
+captures/*/scene_*.jpg

@@ -13,10 +13,10 @@ android {
         applicationId = "com.familycare.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
-        // 默认后端：树莓派 lrd-pi 的 Tailscale 地址（登录页可改）
-        buildConfigField("String", "DEFAULT_SERVER", "\"http://100.116.157.21:8100\"")
+        versionCode = 2
+        versionName = "0.2.0"
+        // 默认后端：随身 WiFi（MIFI-6322）里树莓派的地址；连不上时登录页会扫同网段自动查找（Discover.kt）
+        buildConfigField("String", "DEFAULT_SERVER", "\"http://192.168.100.102:8100\"")
     }
 
     buildTypes {

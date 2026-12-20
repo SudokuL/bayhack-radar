@@ -1,0 +1,3 @@
+# 雷达节点 radar_node.py（树莓派上用 apt 装 python3-serial 即可）
+pyserial>=3.5
+# 其余（家人看护后端、replay_fall.py、traj_log.py）只用 Python 标准库，Python >= 3.9

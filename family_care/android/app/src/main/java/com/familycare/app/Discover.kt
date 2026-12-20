@@ -32,9 +32,11 @@ object Discover {
             val c = cm.getNetworkCapabilities(it) ?: return@filter false
             c.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || c.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
         }
-        for (n in nets) {
+        // 先 WiFi / 以太网，没有再退到当前网络的内网地址（有的机型 / 模拟器把局域网报成蜂窝）
+        for (n in nets + listOfNotNull(cm.activeNetwork)) {
             val lp = cm.getLinkProperties(n) ?: continue
-            lp.linkAddresses.map { it.address }.firstOrNull { it is Inet4Address && !it.isLoopbackAddress }
+            lp.linkAddresses.map { it.address }
+                .firstOrNull { it is Inet4Address && !it.isLoopbackAddress && (n in nets || it.isSiteLocalAddress) }
                 ?.let { return it.hostAddress }
         }
         return null

@@ -27,9 +27,11 @@ cat > "$DIR/radar_node.py" <<'PYEOF'
                                        POST {"scenes": {...}} 整体替换。文件默认 radar_node.py 同目录 zones.json，
                                        可用 infer_zones.py 从轨迹自动生成后再手改名字
   http://<树莓派地址>:8000/media/<文件> radar_node.py 同目录 media/ 下的静态文件（支持 Range，Safari 播视频要用）；
-                                       网页侧栏的"场地推断动画"就是 media/zone_anim.mp4（make_zone_anim.py 生成）
+                                       网页侧栏的"场地推断动画"卡片循环 media/zone_anim.mp4（make_zone_anim.py 生成）；
+                                       点开后弹层分三个标签：雷达扫描（zone_anim.mp4）、跌倒报警（fall_split.mp4，
+                                       倒地实拍 | 墙后摄像头 + 报警叠加）、产品迭代（iter_1..4.jpg 图集：裸机 → 装盒 → 封装）
                                        "家属手机 App 演示"是 media/app_tour.mp4（平时循环）和 app_alarm.mp4（报警时切换），
-                                       安卓模拟器录屏，见 family_care/README.md
+                                       安卓模拟器录屏，见 family_care/README.md；手机下方的 media/app_qr.png 指向 App 下载页
 
 用法:
   python3 radar_node.py                       # 自动找 /dev/ttyUSB*
@@ -672,18 +674,38 @@ select.pill{cursor:pointer;font:inherit;font-size:12.5px;color:var(--t1);appeara
 #animcard{display:none;flex:none;cursor:zoom-in;transition:border-color .2s,box-shadow .2s}
 #animcard:hover{border-color:#22d3ee66;box-shadow:0 10px 30px #0006,0 0 0 1px #22d3ee33,0 0 24px #22d3ee22}
 #aw{position:relative;margin:6px 12px 12px;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#05090f;border:1px solid #16324a}
-#aw video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+#aw video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;transition:opacity .5s}
 #aw .scan{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,transparent 0,#22d3ee14 50%,transparent 100%);
  height:40%;animation:awscan 3.2s linear infinite;mix-blend-mode:screen}
 @keyframes awscan{from{transform:translateY(-100%)}to{transform:translateY(250%)}}
 #amodal{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:#02060bdd;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 #amodal.on{display:flex;animation:amin .25s ease-out}
 @keyframes amin{from{opacity:0}to{opacity:1}}
-#amodal .box{position:relative;width:min(92vw,calc(88vh*16/9));aspect-ratio:16/9;border-radius:14px;overflow:hidden;border:1px solid #22d3ee55;
+#amodal .mwrap{display:flex;flex-direction:column;gap:10px;width:min(92vw,calc((88vh - 56px)*16/9))}
+#mtabs{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#mtabs button[data-i]{padding:8px 16px;border-radius:999px;border:1px solid #22d3ee33;background:#0b1118cc;color:#8b98a5;
+ font:600 14px -apple-system,"PingFang SC","Noto Sans CJK SC",sans-serif;cursor:pointer;transition:color .2s,border-color .2s,background .2s}
+#mtabs button[data-i]:hover{color:#e6edf3;border-color:#22d3ee88}
+#mtabs button.on,#mtabs button.on:hover{color:#02121a;background:#22d3ee;border-color:#22d3ee}
+#amodal .box{position:relative;width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;border:1px solid #22d3ee55;background:#000;
  box-shadow:0 30px 80px #000c,0 0 40px #22d3ee22}
-#amodal video{width:100%;height:100%;display:block;background:#000}
-#aclose{position:absolute;top:10px;right:10px;width:36px;height:36px;border-radius:50%;border:1px solid #ffffff33;background:#0b1118cc;color:#e6edf3;font-size:16px;cursor:pointer}
+#amodal video{position:absolute;inset:0;width:100%;height:100%;display:block;background:#000}
+#aclose{margin-left:auto;flex:none;width:36px;height:36px;border-radius:50%;border:1px solid #ffffff33;background:#0b1118cc;color:#e6edf3;font-size:16px;cursor:pointer}
 #aclose:hover{border-color:#22d3ee;color:#22d3ee}
+/* 产品迭代图集：上方大图（模糊底），下方说明 + 缩略图 */
+#gal{position:absolute;inset:0;display:none;overflow:hidden}
+#gbg{position:absolute;inset:-40px;background:center/cover no-repeat;filter:blur(28px) brightness(.32)}
+#gimg{position:absolute;left:0;top:0;width:100%;height:calc(100% - 86px);object-fit:contain;animation:gin .35s ease-out}
+@keyframes gin{from{opacity:.2}to{opacity:1}}
+#gbar{position:absolute;left:0;right:0;bottom:0;height:86px;display:flex;align-items:center;gap:16px;padding:0 18px;background:#05090fe6;border-top:1px solid #16324a}
+#gcap{flex:1;min-width:0}#gcap b{display:block;color:#22d3ee;font-size:15px;margin-bottom:4px}#gcap span{color:#c9d4de;font-size:14px;line-height:1.4}
+#gthumbs{display:flex;gap:6px;flex:none}
+#gthumbs button{width:46px;height:58px;border-radius:6px;border:2px solid transparent;background:#111 center/cover no-repeat;cursor:pointer;opacity:.55;padding:0;transition:opacity .2s,border-color .2s}
+#gthumbs button:hover{opacity:.9}#gthumbs button.on{opacity:1;border-color:#22d3ee}
+#gal .nav{position:absolute;top:calc(50% - 43px);transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:1px solid #ffffff33;
+ background:#0b1118b0;color:#e6edf3;font-size:24px;line-height:1;cursor:pointer}
+#gal .nav:hover{border-color:#22d3ee;color:#22d3ee}#gprev{left:14px}#gnext{right:14px}
+@media (max-width:760px){#gthumbs{display:none}#gbar{height:76px}#gimg{height:calc(100% - 76px)}}
 html.kiosk #animcard,html.kiosk #amodal{display:none!important}
 /* 手机 App 演示：平时循环播 App 导览视频，雷达报警时切到报警流程视频（都是模拟器里录好的，不接真实数据） */
 #phonecard{display:none;flex:none;align-items:center;padding-bottom:14px;--ph:540px}
@@ -717,6 +739,24 @@ main.ph3{grid-template-columns:minmax(0,1fr) minmax(330px,400px) auto}
 #pdots i{width:6px;height:6px;border-radius:3px;background:#2a3646;transition:all .3s}
 #pdots i.on{width:18px;background:#22d3ee}
 #phonecard.alarm #pdots i.on{background:#ff3b30}
+/* 扫码下载 App：白底二维码 + 青色取景角 + 扫描线，配网页的仪表风 */
+#pqr{align-self:stretch;display:flex;align-items:center;gap:15px;margin:14px 16px 0;padding:12px 14px;border:1px solid #22d3ee2e;border-radius:14px;
+ background:linear-gradient(135deg,#0f1c27 0%,#0b1118 70%);box-shadow:inset 0 1px 0 #ffffff08,0 0 26px #22d3ee0d}
+#pqr .qrf{position:relative;flex:none;width:104px;height:104px;margin:5px;padding:5px;background:#fff;border-radius:10px;box-shadow:0 0 18px #22d3ee26}
+#pqr .qrf img{width:100%;height:100%;display:block}
+#pqr .qrf::after{content:"";position:absolute;inset:-6px;pointer-events:none;--c:#22d3ee;
+ background:linear-gradient(var(--c),var(--c)) 0 0/15px 2px,linear-gradient(var(--c),var(--c)) 0 0/2px 15px,
+  linear-gradient(var(--c),var(--c)) 100% 0/15px 2px,linear-gradient(var(--c),var(--c)) 100% 0/2px 15px,
+  linear-gradient(var(--c),var(--c)) 0 100%/15px 2px,linear-gradient(var(--c),var(--c)) 0 100%/2px 15px,
+  linear-gradient(var(--c),var(--c)) 100% 100%/15px 2px,linear-gradient(var(--c),var(--c)) 100% 100%/2px 15px;background-repeat:no-repeat}
+#pqr .qrf i{position:absolute;left:3px;right:3px;top:6px;height:2px;border-radius:2px;pointer-events:none;opacity:.5;
+ background:linear-gradient(90deg,#22d3ee00,#22d3ee,#22d3ee00);box-shadow:0 0 8px #22d3ee;animation:qscan 2.4s ease-in-out infinite alternate}
+@keyframes qscan{to{top:calc(100% - 8px)}}
+#pqr .qt{min-width:0}
+#pqr .qt b{display:block;font-size:15px;color:var(--t1);letter-spacing:.6px;white-space:nowrap}
+#pqr .qt small{display:block;margin-top:5px;font-size:12px;color:var(--t2);line-height:1.55}
+#pqr .qt .tag{display:inline-flex;align-items:center;gap:5px;margin-top:8px;font-size:11px;color:#22d3ee;border:1px solid #22d3ee4d;border-radius:999px;padding:1px 9px;background:#22d3ee0f}
+#pqr .qt .tag::before{content:"";width:5px;height:5px;border-radius:50%;background:#22d3ee;box-shadow:0 0 6px #22d3ee}
 #pphone .pi{width:8px;height:13px;border-radius:2.5px;border:1.5px solid #22d3ee;flex:none}
 #pphone.off{color:var(--t3)}#pphone.off .pi{border-color:var(--t3)}
 html.kiosk main.ph3{grid-template-columns:minmax(0,1fr) minmax(250px,min(380px,30vw)) auto}
@@ -747,7 +787,7 @@ html.kiosk main.ph3{grid-template-columns:minmax(0,1fr) minmax(250px,min(380px,3
  <div class="side">
   <section class="card" id="cam"><h3><span>摄像头 · YOLO</span><span class="legend"><span><i class="sw c" style="border-color:#ffffffaa"></i>YOLO 人框</span><span><i class="sw a"></i>雷达目标</span></span></h3>
    <div id="vw"><img id="vid" alt=""><canvas id="ov"></canvas></div></section>
-  <section class="card" id="animcard" title="点击放大"><h3><span>场地推断 · 40 分钟轨迹回放</span><span class="note">点击放大 ⤢</span></h3>
+  <section class="card" id="animcard" title="点击放大"><h3><span>场地推断 · 40 分钟轨迹回放</span><span class="note">点开看更多演示 ⤢</span></h3>
    <div id="aw"><video id="animv" muted loop playsinline preload="metadata"></video><div class="scan"></div></div></section>
   <section class="card" id="hcard"><h3><span id="htitle">高度 · 最近 15 秒</span><span class="note" id="zref">相对雷达</span></h3>
    <div class="cv" id="hcv"><canvas id="hc"></canvas></div></section>
@@ -758,11 +798,18 @@ html.kiosk main.ph3{grid-template-columns:minmax(0,1fr) minmax(250px,min(380px,3
   <div class="phone" id="phone" title="点一下预览报警流程"><div class="scr">
    <video id="pv1" muted loop playsinline preload="auto" poster="media/app_tour.jpg"></video>
    <video id="pv2" muted playsinline preload="auto" style="opacity:0"></video><div class="glare"></div><div class="redge"></div></div><div class="halo"></div></div>
-  <div id="pcap"><b></b><small></small><div id="pdots"></div></div></section>
+  <div id="pcap"><b></b><small></small><div id="pdots"></div></div>
+  <div id="pqr"><div class="qrf"><img src="media/app_qr.png" alt="下载二维码"><i></i></div>
+   <div class="qt"><b>扫码下载 App 体验</b><small>安卓手机扫码安装<br>连上展台 WiFi 即可登录</small><span class="tag">Android · 演示版</span></div></div></section>
 </main>
 <div id="tip"></div>
-<div id="amodal"><div class="box"><video id="animbig" muted loop playsinline controls></video>
- <button id="aclose" title="关闭（Esc）">✕</button></div></div>
+<div id="amodal"><div class="mwrap">
+ <div id="mtabs"><button data-i="0">雷达扫描 · 场地推断</button><button data-i="1">跌倒报警 · 实拍对照</button><button data-i="2">产品迭代</button>
+  <button id="aclose" title="关闭（Esc）">✕</button></div>
+ <div class="box"><video id="animbig" muted loop playsinline controls></video>
+  <div id="gal"><div id="gbg"></div><img id="gimg" alt=""><button class="nav" id="gprev" title="上一张（←）">‹</button><button class="nav" id="gnext" title="下一张（→）">›</button>
+   <div id="gbar"><div id="gcap"><b id="gstep"></b><span id="gtxt"></span></div><div id="gthumbs"></div></div></div></div>
+</div></div>
 <script>
 // 摄像头标定（820x616 画面）：u = CX + K·x/y，人框高 h = A/y；雷达 x 正方向 = 画面左侧
 const CAL={CX:344,K:-295,A:648,W:820,H:616},CAMFOV=51;   // 2026-12-19 装盒后用 captures/calib2/step1 重新拟合（旧值 347/-324/683）
@@ -1002,15 +1049,36 @@ function drawZones(g,a0,a1,Rp){const S=zShow&&zScene();if(!S||!S.zones)return;co
   ctx.fillStyle="#0a0f16b0";ctx.beginPath();ctx.roundRect(lp[0]-w/2,lp[1]-10*d,w,20*d,5*d);ctx.fill();
   ctx.fillStyle=z.kind==="empty"||z.kind==="static"?T2:col;ctx.fillText(t,lp[0],lp[1]+0.5*d)}
  ctx.textAlign="left";ctx.textBaseline="alphabetic";ctx.restore()}
-// ===== 场地推断动画（media/zone_anim.mp4，展示屏上不加载）=====
-if(!KIOSK){const v=$('animv'),big=$('animbig'),md=$('amodal'),SRC='media/zone_anim.mp4';
- v.addEventListener('loadeddata',()=>{$('animcard').style.display="flex";v.play().catch(()=>{})});
- v.src=SRC;   // 文件不存在就加载失败，卡片保持隐藏
- const open=()=>{if(!big.src)big.src=SRC;md.classList.add("on");v.pause();big.currentTime=0;big.play().catch(()=>{})};
- const close=()=>{md.classList.remove("on");big.pause();v.play().catch(()=>{})};
+// ===== 场地推断动画卡片 + 演示弹层（展示屏上不加载）=====
+// 卡片平时只循环 media/zone_anim.mp4；点开后弹层三个标签：雷达扫描、跌倒报警（fall_split.mp4）、产品迭代（iter_N.jpg 图集）
+if(!KIOSK){const v=$('animv'),big=$('animbig'),md=$('amodal'),gal=$('gal'),
+ VID=['media/zone_anim.mp4','media/fall_split.mp4?v=2'],
+ IT=[['裸机原型','树莓派 5、毫米波雷达和摄像头直接固定在纸箱上，搬到会场里实测'],
+     ['装盒','树莓派、两块 LD2450（一横一竖测高度）和摄像头装进外壳'],
+     ['理线与固定','雷达和摄像头固定在前面板内侧，排线收进盒内'],
+     ['完整封装','合盖完成，贴墙一放、插电即用']];
+ let tab=0,gi=0,gt=null;
+ v.addEventListener('loadeddata',()=>{$('animcard').style.display="flex";v.play().catch(()=>{})},{once:true});
+ v.src=VID[0];   // 文件不存在就加载失败，卡片保持隐藏
+ const tabs=[...document.querySelectorAll('#mtabs button[data-i]')],th=$('gthumbs');
+ IT.forEach((it,i)=>{const b=document.createElement('button');b.title=it[0];b.style.backgroundImage=`url(media/iter_${i+1}.jpg?v=2)`;
+  b.onclick=e=>{e.stopPropagation();gshow(i)};th.appendChild(b)});
+ const gshow=i=>{gi=(i+IT.length)%IT.length;const u=`media/iter_${gi+1}.jpg?v=2`,im=$('gimg');
+  im.style.animation="none";im.offsetWidth;im.style.animation="";im.src=u;$('gbg').style.backgroundImage=`url(${u})`;
+  $('gstep').textContent=`${gi+1} / ${IT.length} · ${IT[gi][0]}`;$('gtxt').textContent=IT[gi][1];
+  [...th.children].forEach((b,j)=>b.classList.toggle('on',j===gi));
+  clearInterval(gt);gt=setInterval(()=>gshow(gi+1),5000)};   // 5 秒自动翻页，手动翻页后重新计时
+ const setTab=i=>{tab=i;tabs.forEach((b,j)=>b.classList.toggle('on',j===i));clearInterval(gt);
+  if(i<2){gal.style.display="none";big.style.display="block";big.src=VID[i];big.currentTime=0;big.play().catch(()=>{})}
+  else{big.pause();big.style.display="none";gal.style.display="block";gshow(gi)}};
+ const open=()=>{md.classList.add("on");v.pause();setTab(0)};
+ const close=()=>{md.classList.remove("on");big.pause();clearInterval(gt);v.play().catch(()=>{})};
+ tabs.forEach(b=>b.onclick=e=>{e.stopPropagation();setTab(+b.dataset.i)});
+ $('gprev').onclick=e=>{e.stopPropagation();gshow(gi-1)};$('gnext').onclick=e=>{e.stopPropagation();gshow(gi+1)};
  $('animcard').onclick=open;$('aclose').onclick=e=>{e.stopPropagation();close()};
  md.addEventListener('click',e=>{if(e.target===md)close()});
- addEventListener('keydown',e=>{if(e.key==="Escape"&&md.classList.contains("on"))close()})}
+ addEventListener('keydown',e=>{if(!md.classList.contains("on"))return;if(e.key==="Escape")close();
+  else if(tab===2&&e.key==="ArrowLeft")gshow(gi-1);else if(tab===2&&e.key==="ArrowRight")gshow(gi+1)})}
 // ===== 家属手机 App 演示（media/app_tour.mp4 / app_alarm.mp4，模拟器录屏）=====
 // 平时循环播导览；雷达报警（或点一下手机）就切到报警流程，至少播完一遍；报警还在就重播，解除后回到导览。
 // 展示屏默认不加载，?phone=1 强制显示、?phone=0 强制隐藏。
@@ -1033,7 +1101,7 @@ function phoneLayout(){const c=$('phonecard'),m=document.querySelector('main'),o
 // 宽屏时手机高度 = 主区域高度减去卡片标题和字幕（顶栏按钮多了会折行，不能按 100vh 估）
 function phoneSize(){const c=$('phonecard'),m=document.querySelector('main');
  if(!m.classList.contains("ph3")){c.style.removeProperty("--ph");return}
- const ph=m.clientHeight-20-c.querySelector('h3').offsetHeight-$('pcap').offsetHeight-14-14-14-2;
+ const ph=m.clientHeight-20-c.querySelector('h3').offsetHeight-$('pcap').offsetHeight-$('pqr').offsetHeight-14-14-14-14-2;
  c.style.setProperty("--ph",Math.round(Math.max(360,Math.min(720,ph)))+"px")}
 function phoneMode(m){if(!PH.ready)return;PH.mode=m;PH.cue=-1;const al=m==="alarm",v=al?$('pv2'):$('pv1'),o=al?$('pv1'):$('pv2');
  v.currentTime=0;if(phoneOn())v.play().catch(()=>{});v.style.opacity=1;o.style.opacity=0;setTimeout(()=>{if(PH.mode===m)o.pause()},450);

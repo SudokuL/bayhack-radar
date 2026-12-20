@@ -23,7 +23,7 @@
 |---|---|
 | `server/server.py` | 后端（只用 Python 标准库），含雷达适配器 |
 | `server/seed.json` | 预置家庭：妈妈的家 / 客厅终端 d1 / 小林（管理员）、姐姐、哥哥；演示用测试令牌 |
-| `server/test_server.py` | 26 个测试，对照交接包验收用例 A02–A22 + 适配器 + HTTP/推送 |
+| `server/test_server.py` | 27 个测试，对照交接包验收用例 A02–A22 + 适配器 + HTTP/推送 |
 | `server/family-care.service`、`deploy_pi.sh` | systemd 服务和部署脚本（经 Mac 跳板） |
 | `android/` | Kotlin + Jetpack Compose 工程，9 个页面 + 弹层 |
 

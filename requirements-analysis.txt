@@ -1,0 +1,9 @@
+# 离线分析 / 出图，不在雷达节点上跑。2026-12-20 在 Python 3.14 上用下面版本验证过 infer_zones.py。
+numpy>=2.0          # 验证版本 2.5.5
+scipy>=1.13         # 1.18.1  infer_zones.py
+contourpy>=1.2      # 1.4.0   infer_zones.py 区域轮廓（没有则退回凸包）
+matplotlib>=3.8     # 3.11.2  infer_zones.py --png 诊断图
+# 下面这些是标定 / 宣传片 / 动画脚本用的（calibrate.py、detect_people.py、make_promo.py、make_zone_anim.py）
+opencv-python       # 也用它的 cv2.dnn 跑 YOLOv8 ONNX（detect_people.py / vision.py；模型不在仓库里，见 docs/REPRODUCE.md）
+pillow
+imageio-ffmpeg

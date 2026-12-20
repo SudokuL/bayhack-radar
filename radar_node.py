@@ -15,9 +15,9 @@
   http://<树莓派地址>:8000/media/<文件> radar_node.py 同目录 media/ 下的静态文件（支持 Range，Safari 播视频要用）；
                                        网页侧栏的"场地推断动画"卡片循环 media/zone_anim.mp4（make_zone_anim.py 生成）；
                                        点开后弹层分三个标签：雷达扫描（zone_anim.mp4）、跌倒报警（fall_split.mp4，
-                                       倒地实拍 | 墙后摄像头 + 报警叠加）、产品迭代（iter_1..8.jpg 图集）
+                                       倒地实拍 | 墙后摄像头 + 报警叠加）、产品迭代（iter_1..4.jpg 图集：裸机 → 装盒 → 封装）
                                        "家属手机 App 演示"是 media/app_tour.mp4（平时循环）和 app_alarm.mp4（报警时切换），
-                                       安卓模拟器录屏，见 family_care/README.md
+                                       安卓模拟器录屏，见 family_care/README.md；手机下方的 media/app_qr.png 指向 App 下载页
 
 用法:
   python3 radar_node.py                       # 自动找 /dev/ttyUSB*
@@ -725,6 +725,24 @@ main.ph3{grid-template-columns:minmax(0,1fr) minmax(330px,400px) auto}
 #pdots i{width:6px;height:6px;border-radius:3px;background:#2a3646;transition:all .3s}
 #pdots i.on{width:18px;background:#22d3ee}
 #phonecard.alarm #pdots i.on{background:#ff3b30}
+/* 扫码下载 App：白底二维码 + 青色取景角 + 扫描线，配网页的仪表风 */
+#pqr{align-self:stretch;display:flex;align-items:center;gap:15px;margin:14px 16px 0;padding:12px 14px;border:1px solid #22d3ee2e;border-radius:14px;
+ background:linear-gradient(135deg,#0f1c27 0%,#0b1118 70%);box-shadow:inset 0 1px 0 #ffffff08,0 0 26px #22d3ee0d}
+#pqr .qrf{position:relative;flex:none;width:104px;height:104px;margin:5px;padding:5px;background:#fff;border-radius:10px;box-shadow:0 0 18px #22d3ee26}
+#pqr .qrf img{width:100%;height:100%;display:block}
+#pqr .qrf::after{content:"";position:absolute;inset:-6px;pointer-events:none;--c:#22d3ee;
+ background:linear-gradient(var(--c),var(--c)) 0 0/15px 2px,linear-gradient(var(--c),var(--c)) 0 0/2px 15px,
+  linear-gradient(var(--c),var(--c)) 100% 0/15px 2px,linear-gradient(var(--c),var(--c)) 100% 0/2px 15px,
+  linear-gradient(var(--c),var(--c)) 0 100%/15px 2px,linear-gradient(var(--c),var(--c)) 0 100%/2px 15px,
+  linear-gradient(var(--c),var(--c)) 100% 100%/15px 2px,linear-gradient(var(--c),var(--c)) 100% 100%/2px 15px;background-repeat:no-repeat}
+#pqr .qrf i{position:absolute;left:3px;right:3px;top:6px;height:2px;border-radius:2px;pointer-events:none;opacity:.5;
+ background:linear-gradient(90deg,#22d3ee00,#22d3ee,#22d3ee00);box-shadow:0 0 8px #22d3ee;animation:qscan 2.4s ease-in-out infinite alternate}
+@keyframes qscan{to{top:calc(100% - 8px)}}
+#pqr .qt{min-width:0}
+#pqr .qt b{display:block;font-size:15px;color:var(--t1);letter-spacing:.6px;white-space:nowrap}
+#pqr .qt small{display:block;margin-top:5px;font-size:12px;color:var(--t2);line-height:1.55}
+#pqr .qt .tag{display:inline-flex;align-items:center;gap:5px;margin-top:8px;font-size:11px;color:#22d3ee;border:1px solid #22d3ee4d;border-radius:999px;padding:1px 9px;background:#22d3ee0f}
+#pqr .qt .tag::before{content:"";width:5px;height:5px;border-radius:50%;background:#22d3ee;box-shadow:0 0 6px #22d3ee}
 #pphone .pi{width:8px;height:13px;border-radius:2.5px;border:1.5px solid #22d3ee;flex:none}
 #pphone.off{color:var(--t3)}#pphone.off .pi{border-color:var(--t3)}
 html.kiosk main.ph3{grid-template-columns:minmax(0,1fr) minmax(250px,min(380px,30vw)) auto}
@@ -766,7 +784,9 @@ html.kiosk main.ph3{grid-template-columns:minmax(0,1fr) minmax(250px,min(380px,3
   <div class="phone" id="phone" title="点一下预览报警流程"><div class="scr">
    <video id="pv1" muted loop playsinline preload="auto" poster="media/app_tour.jpg"></video>
    <video id="pv2" muted playsinline preload="auto" style="opacity:0"></video><div class="glare"></div><div class="redge"></div></div><div class="halo"></div></div>
-  <div id="pcap"><b></b><small></small><div id="pdots"></div></div></section>
+  <div id="pcap"><b></b><small></small><div id="pdots"></div></div>
+  <div id="pqr"><div class="qrf"><img src="media/app_qr.png" alt="下载二维码"><i></i></div>
+   <div class="qt"><b>扫码下载 App 体验</b><small>安卓手机扫码安装<br>连上展台 WiFi 即可登录</small><span class="tag">Android · 演示版</span></div></div></section>
 </main>
 <div id="tip"></div>
 <div id="amodal"><div class="mwrap">
@@ -1019,21 +1039,17 @@ function drawZones(g,a0,a1,Rp){const S=zShow&&zScene();if(!S||!S.zones)return;co
 // 卡片平时只循环 media/zone_anim.mp4；点开后弹层三个标签：雷达扫描、跌倒报警（fall_split.mp4）、产品迭代（iter_N.jpg 图集）
 if(!KIOSK){const v=$('animv'),big=$('animbig'),md=$('amodal'),gal=$('gal'),
  VID=['media/zone_anim.mp4','media/fall_split.mp4?v=2'],
- IT=[['纸箱原型','树莓派 5 + LD2450 毫米波雷达 + 摄像头，先用胶带固定在纸箱上把整条链路跑通'],
-     ['搬到会场实测','原型放上椅子，对着走廊采集真实人流轨迹'],
-     ['走廊多人测试','人来人往时验证雷达多目标跟踪，并和摄像头画面对齐标定'],
-     ['尝试 LD6004 三维雷达','想用三维雷达直接测出人的高度，判断站立 / 坐下 / 倒地'],
-     ['LD6004 调试结论','虚影多、高度测不准，最终放弃，改为把一块 LD2450 竖着装来测高度'],
-     ['装盒','树莓派、两块 LD2450（一横一竖）和摄像头一起装进外壳'],
+ IT=[['裸机原型','树莓派 5、毫米波雷达和摄像头直接固定在纸箱上，搬到会场里实测'],
+     ['装盒','树莓派、两块 LD2450（一横一竖测高度）和摄像头装进外壳'],
      ['理线与固定','雷达和摄像头固定在前面板内侧，排线收进盒内'],
-     ['成品','装盒完成，贴墙一放、插电即用']];
+     ['完整封装','合盖完成，贴墙一放、插电即用']];
  let tab=0,gi=0,gt=null;
  v.addEventListener('loadeddata',()=>{$('animcard').style.display="flex";v.play().catch(()=>{})},{once:true});
  v.src=VID[0];   // 文件不存在就加载失败，卡片保持隐藏
  const tabs=[...document.querySelectorAll('#mtabs button[data-i]')],th=$('gthumbs');
- IT.forEach((it,i)=>{const b=document.createElement('button');b.title=it[0];b.style.backgroundImage=`url(media/iter_${i+1}.jpg)`;
+ IT.forEach((it,i)=>{const b=document.createElement('button');b.title=it[0];b.style.backgroundImage=`url(media/iter_${i+1}.jpg?v=2)`;
   b.onclick=e=>{e.stopPropagation();gshow(i)};th.appendChild(b)});
- const gshow=i=>{gi=(i+IT.length)%IT.length;const u=`media/iter_${gi+1}.jpg`,im=$('gimg');
+ const gshow=i=>{gi=(i+IT.length)%IT.length;const u=`media/iter_${gi+1}.jpg?v=2`,im=$('gimg');
   im.style.animation="none";im.offsetWidth;im.style.animation="";im.src=u;$('gbg').style.backgroundImage=`url(${u})`;
   $('gstep').textContent=`${gi+1} / ${IT.length} · ${IT[gi][0]}`;$('gtxt').textContent=IT[gi][1];
   [...th.children].forEach((b,j)=>b.classList.toggle('on',j===gi));
@@ -1071,7 +1087,7 @@ function phoneLayout(){const c=$('phonecard'),m=document.querySelector('main'),o
 // 宽屏时手机高度 = 主区域高度减去卡片标题和字幕（顶栏按钮多了会折行，不能按 100vh 估）
 function phoneSize(){const c=$('phonecard'),m=document.querySelector('main');
  if(!m.classList.contains("ph3")){c.style.removeProperty("--ph");return}
- const ph=m.clientHeight-20-c.querySelector('h3').offsetHeight-$('pcap').offsetHeight-14-14-14-2;
+ const ph=m.clientHeight-20-c.querySelector('h3').offsetHeight-$('pcap').offsetHeight-$('pqr').offsetHeight-14-14-14-14-2;
  c.style.setProperty("--ph",Math.round(Math.max(360,Math.min(720,ph)))+"px")}
 function phoneMode(m){if(!PH.ready)return;PH.mode=m;PH.cue=-1;const al=m==="alarm",v=al?$('pv2'):$('pv1'),o=al?$('pv1'):$('pv2');
  v.currentTime=0;if(phoneOn())v.play().catch(()=>{});v.style.opacity=1;o.style.opacity=0;setTimeout(()=>{if(PH.mode===m)o.pause()},450);
